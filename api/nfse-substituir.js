@@ -6,6 +6,7 @@ import { NFSeSigner } from '../lib/nfse-signer.js'
 import { NFSeADNClient } from '../lib/nfse-adn-client.js'
 import { registrarEvento, EVENTOS } from '../lib/nfse-events.js'
 import { abrirOperacao, fecharOperacao, OPERACOES } from '../lib/nfse-operations.js'
+import { resolverIBSCBS, auditoriaIBSCBS } from '../lib/nfse-ibscbs.js'
 import { CAMPOS_EMITENTE, CAMPOS_TOMADOR, faltantes } from '../lib/nfse-setup-check.js'
 
 // Substituição de NFS-e.
@@ -139,13 +140,6 @@ export default async function handler(req, res) {
       })
     }
 
-    const [{ proximo }] = await sql`
-      UPDATE nfse_emitter_settings
-      SET ultimo_dps = CASE WHEN ${orig.ambiente === 1} THEN ultimo_dps + 1 ELSE ultimo_dps END,
-          ultimo_dps_homolog = CASE WHEN ${orig.ambiente === 1} THEN ultimo_dps_homolog ELSE ultimo_dps_homolog + 1 END
-      WHERE company_id = ${orig.company_id}
-      RETURNING CASE WHEN ${orig.ambiente === 1} THEN ultimo_dps ELSE ultimo_dps_homolog END AS proximo`
-
     // A competência é a da nota ORIGINAL: alterá-la é o mesmo E0063.
     //
     // ⚠️ Foi pedido (2026-09-02) que a substituta usasse o dia da transmissão, como
@@ -163,8 +157,30 @@ export default async function handler(req, res) {
       ? dataISO(orig.competencia)
       : `${orig.year}-${String(orig.month || 1).padStart(2, '0')}-01`
 
+    // Leiaute e grupo IBSCBS. A decisão do modo 'auto' olha a competência da
+    // ORIGINAL (acima), que é a que a substituta transmite — regra do E0063 intacta.
+    // ⚠️ Validado ANTES de consumir o número da DPS (o UPDATE do contador vem depois).
+    const rtc = resolverIBSCBS(emit, { ambiente: orig.ambiente ?? 2, competencia })
+    if (rtc.faltando.length) {
+      return res.status(422).json({
+        error: `Grupo IBS/CBS incompleto — a substituta não foi emitida. Falta: ${rtc.faltando.map((f) => f.rotulo).join('; ')}`,
+        faltando: rtc.faltando,
+      })
+    }
+
+    const [{ proximo }] = await sql`
+      UPDATE nfse_emitter_settings
+      SET ultimo_dps = CASE WHEN ${orig.ambiente === 1} THEN ultimo_dps + 1 ELSE ultimo_dps END,
+          ultimo_dps_homolog = CASE WHEN ${orig.ambiente === 1} THEN ultimo_dps_homolog ELSE ultimo_dps_homolog + 1 END
+      WHERE company_id = ${orig.company_id}
+      RETURNING CASE WHEN ${orig.ambiente === 1} THEN ultimo_dps ELSE ultimo_dps_homolog END AS proximo`
+
+
     const dados = {
       ambiente: orig.ambiente ?? 2,
+      leiaute: rtc.leiaute,
+      ibscbs: rtc.ibscbs,
+      indDest: rtc.indDest,
       serie: emit.serie || '00001',
       nDPS: proximo,
       dataEmissao: new Date(),
@@ -201,7 +217,7 @@ export default async function handler(req, res) {
         municipioPrestacao: orig.invoice_municipio || emit.municipio_codigo,
         competencia,
       },
-      valores: { servico: valor, aliquotaIss: emit.aliquota_iss ?? 0 },
+      valores: { servico: valor, aliquotaIss: emit.aliquota_iss ?? 0, percentualTotalTributosSN: emit.ptottrib_sn ?? undefined },
     }
 
     let xml
@@ -229,6 +245,7 @@ export default async function handler(req, res) {
           valor: valor, valor_original: valorOriginal,
           competencia, motivo: String(motivo).trim(), codigo_motivo: String(codigo_motivo),
           dps_number: proximo,
+          ...auditoriaIBSCBS(rtc),
         },
         xml_assinado: xmlAssinado,
       })
@@ -243,6 +260,7 @@ export default async function handler(req, res) {
       company_id: orig.company_id, invoice_id: orig.invoice_id,
       operation_type: OPERACOES.SUBSTITUICAO, xml_enviado: xmlAssinado,
       ambiente: orig.ambiente ?? 2, dps_number: proximo,
+      ...auditoriaIBSCBS(rtc),
     })
 
     const r = await adn.emitirNFSe(xmlAssinado)

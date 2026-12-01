@@ -1,5 +1,6 @@
 import { neon } from '@neondatabase/serverless'
 import { requireAuth } from '../lib/auth.js'
+import { LEIAUTES, MODOS_IBSCBS } from '../lib/nfse-ibscbs.js'
 
 // Dados do emitente da NFS-e (a empresa que presta o serviço).
 //
@@ -18,6 +19,9 @@ const CAMPOS = [
   'telefone', 'email',
   'item_lista_servico', 'codigo_tributacao_municipal', 'cnae', 'nbs',
   'aliquota_iss', 'opta_simples', 'regime_especial', 'ambiente', 'serie',
+  'leiaute_dps_prod', 'leiaute_dps_homolog',
+  'ibscbs_mode', 'ibscbs_cst', 'ibscbs_cclasstrib', 'ibscbs_cindop',
+  'ibscbs_indfinal', 'ibscbs_inddest', 'ptottrib_sn',
 ]
 
 const soDigitos = (v) => (v == null ? null : String(v).replace(/\D/g, '') || null)
@@ -90,6 +94,34 @@ export default async function handler(req, res) {
     if (v.municipio_codigo && v.municipio_codigo.length !== 7) {
       return res.status(400).json({ error: `Código IBGE do município deve ter 7 dígitos (tem ${v.municipio_codigo.length})` })
     }
+    // Leiaute e IBS/CBS. Salvar parcial continua valendo (cIndOp vazio é aceito);
+    // quem trava a emissão com o grupo incompleto é lib/nfse-ibscbs.js. Aqui só se
+    // recusa o que NUNCA seria válido — vocabulário e formato.
+    v.leiaute_dps_prod = v.leiaute_dps_prod || 'nt004'
+    v.leiaute_dps_homolog = v.leiaute_dps_homolog || 'nt009'
+    v.ibscbs_mode = v.ibscbs_mode || 'auto'
+    v.ibscbs_cst = soDigitos(b.ibscbs_cst)
+    v.ibscbs_cclasstrib = soDigitos(b.ibscbs_cclasstrib)
+    v.ibscbs_cindop = soDigitos(b.ibscbs_cindop)
+    v.ibscbs_indfinal = numero(b.ibscbs_indfinal) ?? 0
+    v.ibscbs_inddest = numero(b.ibscbs_inddest) ?? 0
+    v.ptottrib_sn = numero(b.ptottrib_sn)
+    for (const k of ['leiaute_dps_prod', 'leiaute_dps_homolog']) {
+      if (!LEIAUTES.includes(v[k])) return res.status(400).json({ error: `${k} deve ser ${LEIAUTES.join(' ou ')}` })
+    }
+    if (!MODOS_IBSCBS.includes(v.ibscbs_mode)) {
+      return res.status(400).json({ error: `ibscbs_mode deve ser ${MODOS_IBSCBS.join(', ')}` })
+    }
+    if (v.ibscbs_cst && v.ibscbs_cst.length !== 3) return res.status(400).json({ error: `CST deve ter 3 dígitos (tem ${v.ibscbs_cst.length})` })
+    if (v.ibscbs_cclasstrib && v.ibscbs_cclasstrib.length !== 6) return res.status(400).json({ error: `cClassTrib deve ter 6 dígitos (tem ${v.ibscbs_cclasstrib.length})` })
+    if (v.ibscbs_cindop && v.ibscbs_cindop.length !== 6) return res.status(400).json({ error: `cIndOp deve ter 6 dígitos (tem ${v.ibscbs_cindop.length})` })
+    if (![0, 1].includes(v.ibscbs_indfinal) || ![0, 1].includes(v.ibscbs_inddest)) {
+      return res.status(400).json({ error: 'indFinal e indDest devem ser 0 ou 1' })
+    }
+    if (v.ptottrib_sn !== null && (v.ptottrib_sn < 0 || v.ptottrib_sn > 100)) {
+      return res.status(400).json({ error: 'Percentual aproximado de tributos deve estar entre 0 e 100' })
+    }
+
     if (![1, 2].includes(v.ambiente)) {
       return res.status(400).json({ error: 'ambiente deve ser 1 (produção) ou 2 (homologação)' })
     }
@@ -101,12 +133,16 @@ export default async function handler(req, res) {
           endereco, numero, complemento, bairro, municipio_codigo, uf, cep,
           telefone, email, item_lista_servico, codigo_tributacao_municipal,
           cnae, nbs, aliquota_iss, opta_simples, regime_especial, ambiente, serie,
+          leiaute_dps_prod, leiaute_dps_homolog, ibscbs_mode, ibscbs_cst, ibscbs_cclasstrib,
+          ibscbs_cindop, ibscbs_indfinal, ibscbs_inddest, ptottrib_sn,
           updated_at
         ) VALUES (
           ${companyId}, ${v.cnpj}, ${v.inscricao_municipal}, ${v.razao_social}, ${v.nome_fantasia},
           ${v.endereco}, ${v.numero}, ${v.complemento}, ${v.bairro}, ${v.municipio_codigo}, ${v.uf}, ${v.cep},
           ${v.telefone}, ${v.email}, ${v.item_lista_servico}, ${v.codigo_tributacao_municipal},
           ${v.cnae}, ${v.nbs}, ${v.aliquota_iss}, ${v.opta_simples}, ${v.regime_especial}, ${v.ambiente}, ${v.serie},
+          ${v.leiaute_dps_prod}, ${v.leiaute_dps_homolog}, ${v.ibscbs_mode}, ${v.ibscbs_cst}, ${v.ibscbs_cclasstrib},
+          ${v.ibscbs_cindop}, ${v.ibscbs_indfinal}, ${v.ibscbs_inddest}, ${v.ptottrib_sn},
           NOW()
         )
         ON CONFLICT (company_id) DO UPDATE SET
@@ -132,6 +168,15 @@ export default async function handler(req, res) {
           regime_especial = EXCLUDED.regime_especial,
           ambiente = EXCLUDED.ambiente,
           serie = EXCLUDED.serie,
+          leiaute_dps_prod = EXCLUDED.leiaute_dps_prod,
+          leiaute_dps_homolog = EXCLUDED.leiaute_dps_homolog,
+          ibscbs_mode = EXCLUDED.ibscbs_mode,
+          ibscbs_cst = EXCLUDED.ibscbs_cst,
+          ibscbs_cclasstrib = EXCLUDED.ibscbs_cclasstrib,
+          ibscbs_cindop = EXCLUDED.ibscbs_cindop,
+          ibscbs_indfinal = EXCLUDED.ibscbs_indfinal,
+          ibscbs_inddest = EXCLUDED.ibscbs_inddest,
+          ptottrib_sn = EXCLUDED.ptottrib_sn,
           updated_at = NOW()
         RETURNING *`
 

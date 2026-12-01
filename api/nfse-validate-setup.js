@@ -35,6 +35,7 @@ export default async function handler(req, res) {
     if (r.emitente.faltando.length) acoes.push('Preencha os dados da empresa em Configuração → Emitente NFS-e.')
     if (!r.certificado.presente) acoes.push('Envie o certificado A1 em Configuração → Certificado NFS-e.')
     else if (!r.certificado.valido) acoes.push(`Renove o certificado: ${r.certificado.motivo}.`)
+    if (r.ibscbs?.faltando?.length) acoes.push('Complete a seção "IBS/CBS (Reforma Tributária)" em Configuração → Emitente NFS-e.')
     if (r.tomador?.faltando?.length) acoes.push(`Complete o cadastro de "${r.tomador.cliente}" em Clientes.`)
 
     return res.status(200).json({
@@ -49,6 +50,7 @@ export default async function handler(req, res) {
       emitente: r.emitente,
       certificado: r.certificado,
       tomador: r.tomador,
+      ibscbs: r.ibscbs ?? null,
     })
   } catch (err) {
     console.error('[nfse-validate-setup] falha:', err.message)

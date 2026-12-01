@@ -7,6 +7,7 @@ import { NFSeADNClient } from '../lib/nfse-adn-client.js'
 import { registrarEvento, EVENTOS } from '../lib/nfse-events.js'
 import { abrirOperacao, fecharOperacao, OPERACOES } from '../lib/nfse-operations.js'
 import { CAMPOS_EMITENTE, CAMPOS_TOMADOR, faltantes } from '../lib/nfse-setup-check.js'
+import { resolverIBSCBS, auditoriaIBSCBS } from '../lib/nfse-ibscbs.js'
 
 // Emissão de NFS-e a partir de uma fatura.
 //
@@ -155,6 +156,17 @@ export default async function handler(req, res) {
       : ((emit.ambiente ?? 2) === 1 ? 'producao' : 'homologacao')
     const ehProducao = ambienteNome === 'producao'
 
+    // Leiaute (por ambiente, configurável) e grupo IBSCBS (pela competência).
+    // ⚠️ Decidido e validado ANTES de consumir o número da DPS: a trava tudo-ou-nada
+    // recusando depois do UPDATE do contador queimaria um número a cada tentativa.
+    const rtc = resolverIBSCBS(emit, { ambiente: ehProducao ? 1 : 2, competencia })
+    if (rtc.faltando.length) {
+      return res.status(422).json({
+        error: `Grupo IBS/CBS incompleto — a nota não foi emitida. Falta: ${rtc.faltando.map((f) => f.rotulo).join('; ')}`,
+        faltando: rtc.faltando,
+      })
+    }
+
     // Contador MONOTÔNICO e POR AMBIENTE. O número da DPS é consumido no
     // fisco: apagar a linha aqui não o devolve, e recontar do zero bate em
     // E0014 ("série + número + município + CNPJ já existe"). O
@@ -172,6 +184,9 @@ export default async function handler(req, res) {
 
     const dados = {
       ambiente: ehProducao ? 1 : 2,
+      leiaute: rtc.leiaute,
+      ibscbs: rtc.ibscbs,
+      indDest: rtc.indDest,
       serie: emit.serie || '00001',
       nDPS: proximo,
       // ⚠️ dhEmi é o instante em que a DPS é EMITIDA — agora —, não a
@@ -213,7 +228,8 @@ export default async function handler(req, res) {
         municipioPrestacao: inv.invoice_municipio || emit.municipio_codigo,
         competencia,
       },
-      valores: { servico: valorServico, aliquotaIss: aliquota },
+      // ptottrib_sn vazio = 0.00, como sempre saiu (Lei 12.741 para o Simples).
+      valores: { servico: valorServico, aliquotaIss: aliquota, percentualTotalTributosSN: emit.ptottrib_sn ?? undefined },
     }
 
     let xml
@@ -241,6 +257,7 @@ export default async function handler(req, res) {
           cliente: inv.client_razao || inv.client_name,
           valor_servico: valorServico, aliquota_iss: Number(aliquota),
           competencia: String(competencia).slice(0, 10), dps_number: proximo,
+          ...auditoriaIBSCBS(rtc),
         },
         xml_assinado: xmlAssinado,
       })
@@ -264,6 +281,7 @@ export default async function handler(req, res) {
       company_id: inv.company_id, invoice_id: inv.id,
       operation_type: OPERACOES.EMISSAO, xml_enviado: xmlAssinado,
       ambiente: ehProducao ? 1 : 2, dps_number: proximo,
+      ...auditoriaIBSCBS(rtc),
     })
 
     const r = await adn.emitirNFSe(xmlAssinado)

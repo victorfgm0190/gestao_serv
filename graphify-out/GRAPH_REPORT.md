@@ -1,16 +1,16 @@
-# Graph Report - gestao_serv  (2026-11-19)
+# Graph Report - gestao_serv  (2026-12-01)
 
 ## Corpus Check
-- 172 files · ~237,822 words
+- 181 files · ~512,384 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 1207 nodes · 2573 edges · 79 communities (63 shown, 16 thin omitted)
-- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 23 edges (avg confidence: 0.77)
+- 1287 nodes · 2700 edges · 85 communities (67 shown, 18 thin omitted)
+- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 24 edges (avg confidence: 0.78)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `f8dda829`
+- Built from commit: `dbeaafa0`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -91,20 +91,28 @@
 - nfse-emitter-settings.js
 - NFSeAcoesModal.jsx
 - 1. Visão geral
+- Demands.jsx
+- anexo_viii-tabela-correlacao-v01-02-00-20261026_ccf1d3ec.md
+- README.md
+- anexo-c-indop-ibscbs-snnfse-v1.01_9a362079.md
+- anexovii-indop_ibscbs_v1-03-00-nt009_ffa157ef.md
+- imap-simple
 
 ## God Nodes (most connected - your core abstractions)
 1. `requireAuth()` - 80 edges
 2. `react` - 31 edges
 3. `r2()` - 31 edges
 4. `tipoDaRegra()` - 30 edges
-5. `6. Regras de negócio financeiro` - 28 edges
-6. `3. Banco de dados — tabelas, colunas e tipos` - 24 edges
-7. `signToken()` - 20 edges
-8. `handler()` - 19 edges
-9. `montarDPS()` - 19 edges
+5. `3. Banco de dados — tabelas, colunas e tipos` - 24 edges
+6. `signToken()` - 21 edges
+7. `montarDPS()` - 21 edges
+8. `4. Regras de negócio — histórico detalhado` - 21 edges
+9. `handler()` - 20 edges
 10. `Financial()` - 18 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `chamar()` --calls--> `handler()`  [EXTRACTED]
+  lib/contract-rule.test.js → api/invoices.js
 - `buscar()` --indirect_call--> `partes()`  [INFERRED]
   api/nfse-download-pdf-oficial.js → src/components/LoteAgendas.jsx
 - `chamar()` --calls--> `handler()`  [EXTRACTED]
@@ -113,17 +121,15 @@
   src/components/XmlPrevia.jsx → api/nfse-emitter-settings.js
 - `NFSeOperacoes()` --indirect_call--> `texto()`  [INFERRED]
   src/pages/Faturamento/NFSeOperacoes.jsx → api/nfse-emitter-settings.js
-- `chamar()` --calls--> `handler()`  [EXTRACTED]
-  lib/nfse-substituir.test.js → api/nfse-substituir.js
 
 ## Import Cycles
 - None detected.
 
-## Communities (79 total, 16 thin omitted)
+## Communities (85 total, 18 thin omitted)
 
 ### Community 0 - "main.jsx"
-Cohesion: 0.24
-Nodes (9): companies, Layout(), useNotifications(), getUser(), isMaster(), aplicarTema(), temaAtual(), EMPTY (+1 more)
+Cohesion: 0.33
+Nodes (7): companies, Layout(), useNotifications(), getUser(), isMaster(), aplicarTema(), temaAtual()
 
 ### Community 1 - "dependencies"
 Cohesion: 0.06
@@ -134,40 +140,40 @@ Cohesion: 0.12
 Nodes (17): autoprefixer, oxlint, devDependencies, autoprefixer, oxlint, postcss, tailwindcss, @types/react (+9 more)
 
 ### Community 3 - "Financial.jsx"
-Cohesion: 0.04
-Nodes (47): 6. Regras de negócio financeiro, ⚠️ "A cascata parou no meio do Pharmalog" — não parou (2026-08-15), 🐞 A regra financeira vinha do cliente, sorteada pela heap — corrigido 2026-08-10, ⚠️ ABSORVEU não é consumo — o lucro que o imposto comeu, Breakdown por cliente na aba Pagar Victor (`lib/victor-breakdown.js`) — 2026-08-10, Cascata do lucro persistida — 2026-07-30, Composição fiscal na aba Pagar Victor — 2026-07-28, Contrato fixo (`billing_type = 'contract'` ou `'mensal'`) (+39 more)
+Cohesion: 0.05
+Nodes (40): 4. Regras de negócio — histórico detalhado, ⚠️ "A cascata parou no meio do Pharmalog" — não parou (2026-08-15), 🐞 A regra financeira vinha do cliente, sorteada pela heap — corrigido 2026-08-10, ⚠️ ABSORVEU não é consumo — o lucro que o imposto comeu, Breakdown por cliente na aba Pagar Victor (`lib/victor-breakdown.js`) — 2026-08-10, Cascata do lucro persistida — 2026-07-30, Composição fiscal na aba Pagar Victor — 2026-07-28, Contrato sem NF (`require_nf = false`) — 2026-07-27 (+32 more)
 
 ### Community 4 - "6. Regras de negócio financeiro"
-Cohesion: 0.09
-Nodes (62): acumular12(), apurar(), brl(), calcularApuracao(), chaveCompetencia(), chaveOrdinal(), contextoRedistribuicao(), corrigirEscritorio() (+54 more)
+Cohesion: 0.08
+Nodes (68): acumular12(), apurar(), brl(), calcularApuracao(), chaveCompetencia(), chaveOrdinal(), contextoRedistribuicao(), corrigirEscritorio() (+60 more)
 
 ### Community 5 - "payables-victor.js"
-Cohesion: 0.24
-Nodes (8): baixar(), handler(), ROTULOS_OPERACAO, STATUS_OPERACAO, chamar(), criados, sql, TOKEN
+Cohesion: 0.08
+Nodes (24): 3. Banco de dados — tabelas, colunas e tipos, `clients`, `companies`, `company_settings` (configuração fiscal por empresa), `contract_months`, `contracts`, Contrato fixo (`billing_type = 'contract'` ou `'mensal'`), Contrato por hora (`billing_type = 'hora'` / fatura `agenda`) (+16 more)
 
 ### Community 6 - ".oxlintrc.json"
-Cohesion: 0.22
-Nodes (8): plugins, rules, react/only-export-components, react/rules-of-hooks, $schema, oxc, react, warn
+Cohesion: 0.25
+Nodes (7): plugins, rules, react/only-export-components, react/rules-of-hooks, $schema, oxc, warn
 
 ### Community 7 - "Financial.jsx"
-Cohesion: 0.07
-Nodes (26): CopyButton(), ALL_VICTOR_CATEGORIES, BREAKDOWN_CATEGORIA_MOTOR, BREAKDOWN_CATEGORIAS, BREAKDOWN_LABEL, CAT_LABEL, DIST_ENTRADA_LINHA, DIST_KIND_LINHA (+18 more)
+Cohesion: 0.06
+Nodes (38): t(), base(), ALL_VICTOR_CATEGORIES, alocarCascataDist(), BREAKDOWN_CATEGORIA_MOTOR, BREAKDOWN_CATEGORIAS, BREAKDOWN_LABEL, CAT_LABEL (+30 more)
 
 ### Community 8 - "valorDevido"
-Cohesion: 0.31
-Nodes (10): DESTINO_POR_CATEGORIA, linhaDeSaldoDe(), movimento(), movimentosDaAbsorcao(), movimentosDoConsumo(), movimentosDoPlano(), num(), quebrarConsumo() (+2 more)
+Cohesion: 0.22
+Nodes (19): apontamentoArrastavel(), calcularHoras(), copiarApontamento(), EMPRESAS, handler(), inserirLancamento(), lancarEmLote(), moverData() (+11 more)
 
 ### Community 9 - "payable-payments.js"
-Cohesion: 0.12
-Nodes (15): handler(), parseCompanyIds(), handler(), splitPct(), handler(), handler(), handler(), handler() (+7 more)
+Cohesion: 0.09
+Nodes (19): handler(), parseCompanyIds(), handler(), splitPct(), handler(), handler(), handler(), handler() (+11 more)
 
 ### Community 10 - "time-entries.js"
-Cohesion: 0.05
-Nodes (88): estornarPeriodo(), handler(), migrateBillingType(), migrateNfOverride(), num(), handler(), camposDaRegra(), handler() (+80 more)
+Cohesion: 0.19
+Nodes (19): valoresDaRegra(), brl(), camposDaRegra(), divergenciasDaRegra(), faturaPelaAgenda(), num(), rotuloDaRegra(), chamar() (+11 more)
 
 ### Community 11 - "taxCalc.js"
-Cohesion: 0.10
-Nodes (21): 3. Banco de dados — tabelas, colunas e tipos, `clients`, `companies`, `company_settings` (configuração fiscal por empresa), Compensação do Fabrício (`lib/fabricio-compensation.js`) — 2026-08-15, `contract_months`, `contracts`, `demands` (+13 more)
+Cohesion: 0.22
+Nodes (16): handler(), handler(), cotaDaDiaria(), cotasDeDiaria(), dividirEmCotas(), nfAutomatica(), nfOverride(), r2() (+8 more)
 
 ### Community 12 - "CryptoManager"
 Cohesion: 0.11
@@ -187,27 +193,27 @@ Nodes (28): handler(), brl(), DANFSEGenerator, formatarCEP(), formatarCompetenci
 
 ### Community 17 - "payment-source-tracker.js"
 Cohesion: 0.05
-Nodes (45): adulterado, assinado, attrs, cert, { certificatePem }, chamar(), comCpf, doc (+37 more)
+Nodes (46): adulterado, assinado, attrs, cert, { certificatePem }, chamar(), comCpf, doc (+38 more)
 
 ### Community 18 - "Diagnóstico — "a cascata está zerando o saldo do Pharmalog com os impostos""
 Cohesion: 0.18
 Nodes (10): 1. Em qual arquivo/função os impostos entram na cascata?, 2. Qual é a ordem de consumo hoje?, 3. Os impostos têm flag/status diferente dos outros?, 4. Para corrigir, o que precisa mudar?, Achado secundário (bug real, independente), Arquivos a tocar quando a decisão vier, Diagnóstico — "a cascata está zerando o saldo do Pharmalog com os impostos", Estado real hoje (produção, 01/2026) (+2 more)
 
 ### Community 19 - "email-ingest.js"
-Cohesion: 0.10
-Nodes (16): at, builder, cancAssinado, cert, { certificatePem }, CHAVE, docC, idC (+8 more)
+Cohesion: 0.08
+Nodes (23): assinaturaConfere(), config, EVENTO_DE, handler(), lerCorpoCru(), MAPA_STATUS, at, builder (+15 more)
 
 ### Community 20 - "dependencies"
 Cohesion: 0.12
-Nodes (17): axios, imap-simple, @neondatabase/serverless, node-forge, nodemailer, dependencies, axios, imap-simple (+9 more)
+Nodes (17): axios, dotenv, @neondatabase/serverless, node-forge, nodemailer, dependencies, axios, dotenv (+9 more)
 
 ### Community 22 - "Billing.jsx"
 Cohesion: 0.15
 Nodes (16): cnpjValido(), handler(), mapearCNPJ(), ouNulo(), soDigitos(), chamar(), formulario, m (+8 more)
 
 ### Community 23 - "taxCalc.js"
-Cohesion: 0.50
-Nodes (4): 2. Empresas e clientes, Clientes Imperium (company_id = 2), Clientes Lumen (company_id = 1), Empresas (tabela `companies`)
+Cohesion: 0.23
+Nodes (17): apurarCompetencia(), calcAgenda(), calcContrato(), calcPorUnidade(), calcProjeto(), calcularFaturaAgenda(), competenciaDaFatura(), fixoMensalJaFaturado() (+9 more)
 
 ### Community 24 - "Financial"
 Cohesion: 0.29
@@ -218,40 +224,44 @@ Cohesion: 0.20
 Nodes (9): name, private, scripts, build, dev, lint, preview, type (+1 more)
 
 ### Community 26 - "scripts"
-Cohesion: 0.50
-Nodes (4): Apuração fiscal (DAS/INSS/Honorários) — criadas 2026-07-25, `fiscal_allocations` — rateio por cliente, `fiscal_obligations` — o que a empresa deve, por competência, `fiscal_payments` — quitação da guia (múltiplos pagamentos)
+Cohesion: 0.18
+Nodes (17): agrupar(), chave(), Chip(), corDoCliente(), DIAS_EXTENSO, DIAS_SEMANA, hhmm(), HorasCalendar() (+9 more)
 
 ### Community 27 - "exceljs"
-Cohesion: 0.50
-Nodes (4): Cascata de origem ao pagar imposto — rateio → Lucro → Serviço (2026-08-15), "Distribuir guia pelo rateio" na visão Cards — 2026-08-15, ⚠️ OPÇÃO 2 — a absorção foi REATIVADA, agora rastreada (2026-08-15), Rastreamento da absorção (`destination_category = 'impostos'`)
+Cohesion: 0.28
+Nodes (13): CAMPOS, handler(), numero(), soDigitos(), texto(), configIBSCBS(), deveEnviarIBSCBS(), faltantesIBSCBS() (+5 more)
 
 ### Community 28 - "node-forge"
-Cohesion: 0.20
-Nodes (10): isLoggedIn(), Protegido(), Demands(), STATUS_COLORS, STATUS_OPTIONS, EmailRules(), RULE_TYPES, EMPTY (+2 more)
+Cohesion: 0.16
+Nodes (15): clearToken(), getToken(), installFetchInterceptor(), isLoggedIn(), logout(), setToken(), Protegido(), EmailRules() (+7 more)
 
 ### Community 29 - "react-dom"
-Cohesion: 0.15
-Nodes (14): buscar(), handler(), HOSTS, consultarPortal(), handler(), URLS_ADN, URLS_SEFIN, sql (+6 more)
+Cohesion: 0.25
+Nodes (8): buscar(), handler(), HOSTS, sql, token, nomeArquivo(), recusa(), resolverEmissao()
 
 ### Community 31 - "8. Workflow de desenvolvimento"
-Cohesion: 0.67
-Nodes (3): 8. Workflow de desenvolvimento, Estorno e o abatimento fiscal (`lib/fiscal-unlink.js`) — 2026-07-26, ⚠️ Não existe status `estornado`
+Cohesion: 0.20
+Nodes (9): camposDaRegra(), handler(), numOrNull(), splitPct(), TIPOS_COBRANCA, osTeste, sql, temporarios (+1 more)
+
+### Community 32 - "Visão 🔎 Rastreio e uso do crédito de compensação — 2026-08-15"
+Cohesion: 0.14
+Nodes (13): 10. Pendências conhecidas, 3. Telas (tabela completa), 5. Estorno e abatimento fiscal, 5. Telas (`/src/pages/`), 6. APIs legadas e pendências, 7. Texto original das seções reescritas no CLAUDE.md, 8. IBS/CBS na DPS e leiaute por ambiente — 2026-12-01, 9. APIs legadas / mortas (+5 more)
 
 ### Community 33 - "imap-simple"
 Cohesion: 0.25
 Nodes (4): emissoesCriadas, HOJE, sql, token
 
 ### Community 34 - "payment-source-tracker.js"
-Cohesion: 0.25
-Nodes (11): brl(), NFSeReemitirModal(), AvisoDeclaracao(), NFSeSincronizarModal(), ACIONAVEIS, badges, brl(), dataBR() (+3 more)
+Cohesion: 0.18
+Nodes (15): brl(), NFSeReemitirModal(), AvisoDeclaracao(), NFSeSincronizarModal(), CORES, dataHora(), ICONES, NFSeTimeline() (+7 more)
 
 ### Community 39 - "CLAUDE.md — Contexto do Projeto gestao_serv"
-Cohesion: 0.14
-Nodes (13): 10. Pendências conhecidas, 4. APIs ativas (`/api/`), 5. Telas (`/src/pages/`), 7. Contratos existentes no banco, 9. APIs legadas / mortas, 🔒 Autenticação (obrigatória em endpoints novos), CLAUDE.md — Contexto do Projeto gestao_serv, Endpoints de setup/migração one-off (standalone) (+5 more)
+Cohesion: 0.07
+Nodes (29): 1. Visão geral, 2. Empresas e clientes, 3. Banco de dados, 4. APIs principais (`/api/`) — tabela completa → hist. §2, 5. Telas (`/src/pages/`) — detalhes → hist. §3, 6. Regras do motor financeiro, 7. Contratos e regras no banco, 8. Workflow e convenções (+21 more)
 
 ### Community 40 - "@neondatabase/serverless"
-Cohesion: 0.12
-Nodes (17): handler(), requerNf(), splitPct(), tomadorId(), CAMPOS, handler(), numero(), soDigitos() (+9 more)
+Cohesion: 0.16
+Nodes (18): handler(), handler(), SIMPLES_TRAVADO, SUBSTITUIVEIS, handler(), auditoriaIBSCBS(), CAMPOS_EMITENTE, CAMPOS_TOMADOR (+10 more)
 
 ### Community 41 - "What You Must Do When Invoked"
 Cohesion: 0.07
@@ -286,28 +296,28 @@ Cohesion: 0.44
 Nodes (7): handler(), handler(), classify(), fetchEmailsFromAccount(), imperiumAccounts(), ingestAccounts(), makeImapConfig()
 
 ### Community 52 - "FiscalObligations.jsx"
-Cohesion: 0.24
-Nodes (7): dataBR(), FiscalObligations(), fmt(), KIND_ICON, months, STATUS_STYLE, tudoQuitadoSemGuia()
+Cohesion: 0.18
+Nodes (12): fmt(), MemoriaCalculo(), Passo(), KIND_LABEL, dataBR(), FiscalObligations(), fmt(), KIND_ICON (+4 more)
 
 ### Community 55 - "dotenv"
 Cohesion: 0.28
 Nodes (8): BADGES, dataHora(), ICONES, kb(), NFSeOperacoes(), STATUS, TIPOS, XmlBloco()
 
 ### Community 58 - "react"
-Cohesion: 0.28
-Nodes (4): handler(), handler(), sql, token
+Cohesion: 0.24
+Nodes (9): PARAMS_PADRAO, CopyButton(), todayBR(), semDescricao(), Billing(), fetchFiscalParams(), months, SPLIT_MODE_LABEL (+1 more)
 
 ### Community 59 - "Financial"
-Cohesion: 0.20
-Nodes (12): base(), alocarCascataDist(), cents(), Financial(), modoDaCategoria(), parseNotesToAmounts(), proportionalCats(), RECEIVE_INPUTS (+4 more)
+Cohesion: 0.17
+Nodes (12): 1. Visão geral, 2. Empresas e clientes, 7. Contratos existentes no banco, 8. Workflow de desenvolvimento, CLAUDE.md — Contexto do Projeto gestao_serv, Clientes Imperium (company_id = 2), Clientes Lumen (company_id = 1), Dependências principais (+4 more)
 
 ### Community 60 - "react"
-Cohesion: 0.33
-Nodes (6): MOTIVOS, NFSeCancelModal(), brl(), NFSeEmitirModal(), kb(), XmlPrevia()
+Cohesion: 0.24
+Nodes (10): MOTIVOS, react, brl(), MOTIVOS, NFSeAcoesModal(), NFSeCancelModal(), brl(), NFSeEmitirModal() (+2 more)
 
 ### Community 61 - "nfse-consultar.test.js"
-Cohesion: 0.32
-Nodes (7): assinaturaConfere(), config, EVENTO_DE, handler(), lerCorpoCru(), MAPA_STATUS, chamarWebhook()
+Cohesion: 0.35
+Nodes (8): estornarPeriodo(), handler(), migrateBillingType(), migrateIbscbs(), migrateNfOverride(), num(), handler(), requireAdmin()
 
 ### Community 62 - "Dashboard.jsx"
 Cohesion: 0.36
@@ -318,68 +328,80 @@ Cohesion: 0.25
 Nodes (6): attrs, cert, info, keys, p12Der, pfxBuffer
 
 ### Community 64 - "MemoriaCalculo.jsx"
-Cohesion: 0.39
-Nodes (6): clearToken(), getToken(), installFetchInterceptor(), logout(), setToken(), Login()
+Cohesion: 0.18
+Nodes (11): 1. Banco — apuração fiscal e rastreamento, `?action=pagar-compensacao` — usar o crédito, Apuração fiscal (DAS/INSS/Honorários) — criadas 2026-07-25, Compensação do Fabrício (`lib/fabricio-compensation.js`) — 2026-08-15, `fiscal_allocations` — rateio por cliente, `fiscal_obligations` — o que a empresa deve, por competência, `fiscal_payments` — quitação da guia (múltiplos pagamentos), ⚠️ OPÇÃO 1 — o imposto deixou de ser absorvido pelo Victor (2026-08-14, revertida) (+3 more)
 
 ### Community 65 - "nfse-emit.js"
-Cohesion: 0.23
-Nodes (19): CANCELAVEIS, handler(), handler(), handler(), handler(), SIMPLES_TRAVADO, SUBSTITUIVEIS, EVENTOS (+11 more)
+Cohesion: 0.17
+Nodes (21): CANCELAVEIS, handler(), handler(), consultarPortal(), handler(), baixar(), handler(), EVENTOS (+13 more)
 
 ### Community 66 - "Contracts.jsx"
-Cohesion: 0.22
-Nodes (11): aplicarDados(), useCNPJConsulta(), CAMPOS_FISCAIS, Clientes(), COMPANIES, DE_PARA_CNPJ, emptyForm, CAMPOS_TEXTO (+3 more)
+Cohesion: 0.20
+Nodes (12): aplicarDados(), useCNPJConsulta(), CAMPOS_FISCAIS, Clientes(), COMPANIES, DE_PARA_CNPJ, emptyForm, CAMPOS_TEXTO (+4 more)
 
 ### Community 67 - "Clientes.jsx"
-Cohesion: 0.06
-Nodes (77): handler(), periodFromDate(), recalcParent(), TABLES, calcularDistribuicao(), estornarSessao(), handler(), pagarCompensacao() (+69 more)
+Cohesion: 0.05
+Nodes (81): handler(), periodFromDate(), recalcParent(), TABLES, calcularDistribuicao(), estornarSessao(), handler(), pagarCompensacao() (+73 more)
 
 ### Community 69 - "EmailRules.jsx"
 Cohesion: 0.60
 Nodes (3): bufferParaBase64(), dataBR(), NFSeSettings()
 
 ### Community 70 - "nfse-events.js"
-Cohesion: 0.28
-Nodes (7): handler(), registrarOperacaoLocal(), chamar(), criados, criarEmissao(), sql, TOKEN
+Cohesion: 0.32
+Nodes (6): handler(), chamar(), criados, criarEmissao(), sql, TOKEN
+
+### Community 71 - "dotenv"
+Cohesion: 0.25
+Nodes (7): Sheet: AJUSTE_BC_REPERCUSSÃO, Sheet: EXPORTACAO_EMISSÃO_NFS-e, Sheet: LEIAUTE DPS_NFS-e - RT, Sheet: MUN.INCID_INFO.SERV., Sheet: NFS-e_AJUSTE_LEIAUTE, Sheet: RN DPS_NFS-e, Sheet: RN_RECEPCAO_DPS
 
 ### Community 72 - "payment-source-tracker.js"
-Cohesion: 0.07
-Nodes (51): t(), PARAMS_PADRAO, agrupar(), chave(), Chip(), corDoCliente(), DIAS_EXTENSO, DIAS_SEMANA (+43 more)
+Cohesion: 0.15
+Nodes (25): chave(), DDD, diaDaSemana(), fmt(), gerarPeriodo(), hhmm(), HORARIOS, horasDe() (+17 more)
+
+### Community 74 - "victor-recorte.js"
+Cohesion: 0.14
+Nodes (7): NFSeADNClient, URLS_ADN, URLS_SEFIN, sql, token, extrairChaves(), NFSeSigner
 
 ### Community 75 - "victor-tabulado.js"
-Cohesion: 0.53
-Nodes (4): fmt(), MemoriaCalculo(), Passo(), KIND_LABEL
+Cohesion: 0.33
+Nodes (5): Sheet: EXPORTACAO_EMISSÃO_NFS-e, Sheet: LEIAUTE DPS_NFS-e, Sheet: MUN.INCID_INFO.SERV., Sheet: RN DPS_NFS-e, Sheet: RN_RECEPCAO_DPS
 
 ### Community 76 - "nfse-emitter-settings.js"
-Cohesion: 0.50
-Nodes (4): CORES, dataHora(), ICONES, NFSeTimeline()
+Cohesion: 0.70
+Nodes (4): handler(), requerNf(), splitPct(), tomadorId()
 
 ### Community 77 - "NFSeAcoesModal.jsx"
-Cohesion: 0.67
-Nodes (3): brl(), MOTIVOS, NFSeAcoesModal()
+Cohesion: 0.50
+Nodes (4): 2. APIs ativas (tabela completa), 4. APIs ativas (`/api/`), 🔒 Autenticação (obrigatória em endpoints novos), Endpoints de setup/migração one-off (standalone)
 
 ### Community 78 - "1. Visão geral"
-Cohesion: 0.67
-Nodes (3): 1. Visão geral, Dependências principais, 🔒 Regra crítica
+Cohesion: 0.50
+Nodes (4): Cascata de origem ao pagar imposto — rateio → Lucro → Serviço (2026-08-15), "Distribuir guia pelo rateio" na visão Cards — 2026-08-15, ⚠️ OPÇÃO 2 — a absorção foi REATIVADA, agora rastreada (2026-08-15), Rastreamento da absorção (`destination_category = 'impostos'`)
+
+### Community 79 - "Demands.jsx"
+Cohesion: 0.50
+Nodes (3): Demands(), STATUS_COLORS, STATUS_OPTIONS
 
 ## Knowledge Gaps
-- **411 isolated node(s):** `$schema`, `oxc`, `react/rules-of-hooks`, `warn`, `DESTINATARIOS` (+406 more)
+- **456 isolated node(s):** `$schema`, `oxc`, `react/rules-of-hooks`, `warn`, `DESTINATARIOS` (+451 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **16 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **18 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `requireAuth()` connect `payable-payments.js` to `nfse-emit.js`, `Clientes.jsx`, `6. Regras de negócio financeiro`, `payables-victor.js`, `nfse-events.js`, `@neondatabase/serverless`, `time-entries.js`, `export-payables-fabricio.js`, `cron-nfse-check.test.js`, `FiscalObligations.jsx`, `Clientes.jsx`, `Billing.jsx`, `Financial`, `react`, `react-dom`?**
-  _High betweenness centrality (0.100) - this node is a cross-community bridge._
-- **Why does `react` connect `.oxlintrc.json` to `main.jsx`, `MemoriaCalculo.jsx`, `payment-source-tracker.js`, `Contracts.jsx`, `EmailRules.jsx`, `Financial.jsx`, `payment-source-tracker.js`, `time-entries.js`, `NFSeAcoesModal.jsx`, `node-forge`, `FiscalObligations.jsx`, `dotenv`, `react`, `Dashboard.jsx`?**
-  _High betweenness centrality (0.061) - this node is a cross-community bridge._
-- **Why does `signToken()` connect `Financial` to `imap-simple`, `payables-victor.js`, `nfse-events.js`, `@neondatabase/serverless`, `time-entries.js`, `FiscalObligations.jsx`, `payment-source-tracker.js`, `email-ingest.js`, `Billing.jsx`, `react`, `react-dom`?**
-  _High betweenness centrality (0.026) - this node is a cross-community bridge._
+- **Why does `requireAuth()` connect `payable-payments.js` to `nfse-emit.js`, `Clientes.jsx`, `6. Regras de negócio financeiro`, `nfse-events.js`, `@neondatabase/serverless`, `valorDevido`, `taxCalc.js`, `nfse-emitter-settings.js`, `export-payables-fabricio.js`, `cron-nfse-check.test.js`, `FiscalObligations.jsx`, `Clientes.jsx`, `Billing.jsx`, `taxCalc.js`, `Financial`, `exceljs`, `react-dom`, `8. Workflow de desenvolvimento`?**
+  _High betweenness centrality (0.090) - this node is a cross-community bridge._
+- **Why does `react` connect `react` to `main.jsx`, `payment-source-tracker.js`, `scripts`, `Contracts.jsx`, `EmailRules.jsx`, `.oxlintrc.json`, `Financial.jsx`, `payment-source-tracker.js`, `time-entries.js`, `taxCalc.js`, `Demands.jsx`, `FiscalObligations.jsx`, `dotenv`, `react`, `node-forge`, `Dashboard.jsx`?**
+  _High betweenness centrality (0.047) - this node is a cross-community bridge._
+- **Why does `signToken()` connect `Financial` to `imap-simple`, `nfse-emit.js`, `nfse-events.js`, `valorDevido`, `payable-payments.js`, `time-entries.js`, `victor-recorte.js`, `@neondatabase/serverless`, `FiscalObligations.jsx`, `payment-source-tracker.js`, `email-ingest.js`, `Billing.jsx`, `react-dom`, `8. Workflow de desenvolvimento`?**
+  _High betweenness centrality (0.023) - this node is a cross-community bridge._
 - **What connects `$schema`, `oxc`, `react/rules-of-hooks` to the rest of the system?**
-  _411 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _456 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `dependencies` be split into smaller, more focused modules?**
   _Cohesion score 0.06451612903225806 - nodes in this community are weakly interconnected._
 - **Should `devDependencies` be split into smaller, more focused modules?**
   _Cohesion score 0.11764705882352941 - nodes in this community are weakly interconnected._
 - **Should `Financial.jsx` be split into smaller, more focused modules?**
-  _Cohesion score 0.0425531914893617 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.05 - nodes in this community are weakly interconnected._

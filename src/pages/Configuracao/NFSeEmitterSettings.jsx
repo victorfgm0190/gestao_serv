@@ -55,7 +55,20 @@ const vazioParaCampo = Object.fromEntries([
   ...CAMPOS_TEXTO.map(([k]) => [k, '']),
   ['aliquota_iss', ''], ['ambiente', '2'], ['serie', '00001'],
   ['opta_simples', '3'], ['regime_especial', '0'],
+  // Leiaute da DPS e IBS/CBS — os defaults espelham os da migração (api/admin.js).
+  // ⚠️ cIndOp vazio de propósito: é o código da operação, e um valor plausível
+  // pré-preenchido é o jeito de declarar a operação errada sem perceber.
+  ['leiaute_dps_prod', 'nt004'], ['leiaute_dps_homolog', 'nt009'],
+  ['ibscbs_mode', 'auto'], ['ibscbs_cst', '000'], ['ibscbs_cclasstrib', '000001'],
+  ['ibscbs_cindop', ''], ['ibscbs_indfinal', '0'], ['ibscbs_inddest', '0'], ['ptottrib_sn', ''],
 ])
+
+const OPCOES_LEIAUTE = [
+  ['nt004', 'NT 004 — leiaute atual de produção'],
+  ['nt009', 'NT 009 — novo leiaute (finNFSe/indDest na raiz)'],
+]
+
+const inputCls = 'w-full px-3 py-2 bg-surface-2 border border-border-strong rounded text-text placeholder-faint focus:border-blue-500 focus:outline-none'
 
 export default function NFSeEmitterSettings() {
   const { activeCompany } = useOutletContext()
@@ -251,6 +264,98 @@ export default function NFSeEmitterSettings() {
                 <option value="1">1 — Produção (nota real)</option>
               </select>
             </label>
+          </div>
+
+          {/* Leiaute da DPS por ambiente. É configuração, não regra fixa: quando a
+              SEFIN implantar a NT 009 em produção, troca-se aqui, sem deploy. */}
+          <div className="border-t border-border pt-4 space-y-3">
+            <h2 className="text-lg font-semibold text-text">📐 Leiaute da DPS</h2>
+            <div className="grid md:grid-cols-2 gap-4">
+              <label className="block">
+                <span className="text-sm font-semibold text-text-3 mb-1 block">Produção</span>
+                <select value={form.leiaute_dps_prod} onChange={set('leiaute_dps_prod')} className={inputCls}>
+                  {OPCOES_LEIAUTE.map(([v, r]) => <option key={v} value={v}>{r}</option>)}
+                </select>
+                <span className="text-xs text-amber-700 dark:text-amber-400 mt-1 block">
+                  ⚠️ Trocar para NT 009 quando a SEFIN implantar o leiaute em produção — conferir em{' '}
+                  <a href="https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/atualizacoes-e-implantacoes"
+                    target="_blank" rel="noreferrer" className="underline">gov.br/nfse › Atualizações e implantações</a>
+                </span>
+              </label>
+              <label className="block">
+                <span className="text-sm font-semibold text-text-3 mb-1 block">Homologação</span>
+                <select value={form.leiaute_dps_homolog} onChange={set('leiaute_dps_homolog')} className={inputCls}>
+                  {OPCOES_LEIAUTE.map(([v, r]) => <option key={v} value={v}>{r}</option>)}
+                </select>
+                <span className="text-xs text-muted mt-1 block">
+                  A produção restrita já roda a NT 009 e recusa a NT 004 (E1235).
+                </span>
+              </label>
+            </div>
+          </div>
+
+          {/* IBS/CBS. O grupo é tudo-ou-nada: informado (mesmo voluntariamente),
+              todos os códigos passam a ser obrigatórios, e a emissão é bloqueada
+              se faltar algum — nunca sai pela metade. */}
+          <div className="border-t border-border pt-4 space-y-3">
+            <h2 className="text-lg font-semibold text-text">🧾 IBS/CBS (Reforma Tributária)</h2>
+            <div className="p-3 bg-blue-50 dark:bg-blue-500/10 border border-blue-300 dark:border-blue-500/40 rounded text-sm text-text-2 space-y-1">
+              <p><strong>Automático</strong> — envia o grupo só quando a competência da nota for a partir de 01/01/2027 (obrigatório para o Simples).</p>
+              <p><strong>Voluntário</strong> — envia sempre, já agora. Ao informar o grupo, TODOS os códigos abaixo passam a ser obrigatórios.</p>
+              <p><strong>Desligado</strong> — nunca envia. A partir de 2027 a nota será recusada sem o grupo.</p>
+              <p className="text-xs text-muted">A DPS não leva alíquota nem valor de IBS/CBS: quem calcula é a SEFIN.</p>
+            </div>
+            <div className="grid md:grid-cols-3 gap-4">
+              <label className="block">
+                <span className="text-sm font-semibold text-text-3 mb-1 block">Modo</span>
+                <select value={form.ibscbs_mode} onChange={set('ibscbs_mode')} className={inputCls}>
+                  <option value="auto">Automático (a partir de 2027)</option>
+                  <option value="voluntario">Voluntário (sempre)</option>
+                  <option value="off">Desligado</option>
+                </select>
+              </label>
+              <label className="block">
+                <span className="text-sm font-semibold text-text-3 mb-1 block">CST</span>
+                <input type="text" value={form.ibscbs_cst} onChange={set('ibscbs_cst')} placeholder="3 dígitos — ex.: 000" className={inputCls} />
+              </label>
+              <label className="block">
+                <span className="text-sm font-semibold text-text-3 mb-1 block">cClassTrib</span>
+                <input type="text" value={form.ibscbs_cclasstrib} onChange={set('ibscbs_cclasstrib')} placeholder="6 dígitos — ex.: 000001" className={inputCls} />
+              </label>
+              <label className="block md:col-span-3">
+                <span className="text-sm font-semibold text-text-3 mb-1 block">
+                  cIndOp <span className="text-amber-700 dark:text-amber-400">*</span>
+                </span>
+                <input type="text" value={form.ibscbs_cindop} onChange={set('ibscbs_cindop')} placeholder="6 dígitos" className={inputCls} />
+                <span className="text-xs text-muted mt-1 block">
+                  Código indicador da operação — tabela do{' '}
+                  <a href="https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc" target="_blank" rel="noreferrer"
+                    className="text-blue-700 dark:text-blue-400 underline">Anexo VII-IndOp</a>{' '}
+                  (cópia em <code>docs/nfse-schemas/</code>). A correlação com o item da LC 116 e o NBS está no Anexo VIII.
+                  Obrigatório sempre que o grupo for enviado.
+                </span>
+              </label>
+              <label className="block">
+                <span className="text-sm font-semibold text-text-3 mb-1 block">indFinal (consumo pessoal)</span>
+                <select value={String(form.ibscbs_indfinal)} onChange={set('ibscbs_indfinal')} className={inputCls}>
+                  <option value="0">0 — Não</option>
+                  <option value="1">1 — Sim</option>
+                </select>
+              </label>
+              <label className="block">
+                <span className="text-sm font-semibold text-text-3 mb-1 block">indDest (destinatário)</span>
+                <select value={String(form.ibscbs_inddest)} onChange={set('ibscbs_inddest')} className={inputCls}>
+                  <option value="0">0 — O próprio tomador</option>
+                  <option value="1">1 — Outra pessoa</option>
+                </select>
+              </label>
+              <label className="block">
+                <span className="text-sm font-semibold text-text-3 mb-1 block">% aprox. de tributos (Simples)</span>
+                <input type="number" step="0.01" min="0" max="100" value={form.ptottrib_sn} onChange={set('ptottrib_sn')}
+                  placeholder="Opcional — vazio = 0,00" className={inputCls} />
+                <span className="text-xs text-muted mt-1 block">Lei 12.741 — vai no pTotTribSN.</span>
+              </label>
+            </div>
           </div>
 
           {/* Trocar para produção é a única mudança desta tela que passa a

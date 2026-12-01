@@ -250,8 +250,8 @@
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1795095827.3291698,
-    "ast_hash": "cc011b78be80573604da2ab835bd852b",
+    "mtime": 1796157426.7147365,
+    "ast_hash": "cce5452fa93392eaf94af31f758ed082",
     "semantic_hash": ""
   },
   "README.md": {
@@ -395,8 +395,8 @@
     "semantic_hash": ""
   },
   "api/admin.js": {
-    "mtime": 1792840121.504593,
-    "ast_hash": "8e1d24ac5d718f608d4a7afc16b0b790",
+    "mtime": 1796157099.456128,
+    "ast_hash": "0a3c0a4082624b8238a12e1429b30769",
     "semantic_hash": ""
   },
   "lib/fiscal-redistribution.js": {
@@ -550,8 +550,8 @@
     "semantic_hash": ""
   },
   "api/nfse-emit.js": {
-    "mtime": 1788310952.9234042,
-    "ast_hash": "ac98d0b52dab9a551ce0fcfbfbeb4718",
+    "mtime": 1796157152.935239,
+    "ast_hash": "d50542caabcd85041bb3053dd40500e9",
     "semantic_hash": ""
   },
   "lib/nfse-adn-client.js": {
@@ -570,8 +570,8 @@
     "semantic_hash": ""
   },
   "lib/nfse-xml-builder.js": {
-    "mtime": 1787139856.2581756,
-    "ast_hash": "566210d4fc3888036e8652e19b18bb84",
+    "mtime": 1796157343.5947523,
+    "ast_hash": "b7b6ec900635c8ca54ec49e9cf9844da",
     "semantic_hash": ""
   },
   "sql/migration-nfse-etapa4.sql": {
@@ -665,18 +665,18 @@
     "semantic_hash": ""
   },
   "api/nfse-emitter-settings.js": {
-    "mtime": 1787096749.4677534,
-    "ast_hash": "17eb044f89fbe68d49ff998c5a5796ea",
+    "mtime": 1796157208.8870673,
+    "ast_hash": "871de29fc0973eea235c49b14ea040fd",
     "semantic_hash": ""
   },
   "api/nfse-validate-setup.js": {
-    "mtime": 1787096719.5972915,
-    "ast_hash": "efd19cd286aba7519193d9478a85b1d4",
+    "mtime": 1796157208.8870673,
+    "ast_hash": "5b6ab0e5b7d0a56a17232d7e4bdfecef",
     "semantic_hash": ""
   },
   "lib/nfse-setup-check.js": {
-    "mtime": 1788309292.458432,
-    "ast_hash": "5c685f8d0e4c92bdd9c4dab18ab8e85b",
+    "mtime": 1796157184.4053202,
+    "ast_hash": "fe0a0cd88e826b1e00404acf864065f0",
     "semantic_hash": ""
   },
   "lib/nfse-setup-check.test.js": {
@@ -685,8 +685,8 @@
     "semantic_hash": ""
   },
   "src/pages/Configuracao/NFSeEmitterSettings.jsx": {
-    "mtime": 1794378333.8570302,
-    "ast_hash": "921e4e512669584f3a69941ea26bd163",
+    "mtime": 1796157235.1673536,
+    "ast_hash": "83c126f6ea2ebbcc1645ef41e9e402c2",
     "semantic_hash": ""
   },
   "api/consultar-cnpj.js": {
@@ -730,8 +730,8 @@
     "semantic_hash": ""
   },
   "api/nfse-substituir.js": {
-    "mtime": 1788310822.788303,
-    "ast_hash": "23e78c0c2ebe930f720f5839c0de69ae",
+    "mtime": 1796157175.5137274,
+    "ast_hash": "b24495fd967dac6901d81ab80c14963e",
     "semantic_hash": ""
   },
   "lib/nfse-substituir.test.js": {
@@ -770,8 +770,8 @@
     "semantic_hash": ""
   },
   "lib/nfse-operations.js": {
-    "mtime": 1787152598.3063028,
-    "ast_hash": "64b284295498128c81eb504a960dc65c",
+    "mtime": 1796157175.514724,
+    "ast_hash": "811adbd705408a96070ed0fd7da5dc2c",
     "semantic_hash": ""
   },
   "lib/nfse-operations.test.js": {
@@ -887,6 +887,56 @@
   "src/lib/theme.js": {
     "mtime": 1794377137.2363992,
     "ast_hash": "0a2014e8d6ceffa7978278d9e0f976ff",
+    "semantic_hash": ""
+  },
+  "lib/nfse-ibscbs.js": {
+    "mtime": 1796157121.7707174,
+    "ast_hash": "7025f194d3c1e05c39b3451a6c383f58",
+    "semantic_hash": ""
+  },
+  "lib/nfse-ibscbs.test.js": {
+    "mtime": 1796157301.7651558,
+    "ast_hash": "8f56efadf7e63f0633111c636aabf5ba",
+    "semantic_hash": ""
+  },
+  "docs/historico.md": {
+    "mtime": 1796157426.7477872,
+    "ast_hash": "6a1716806b375cea512908d2fecfd6aa",
+    "semantic_hash": ""
+  },
+  "docs/nfse-schemas/README.md": {
+    "mtime": 1796154057.1670556,
+    "ast_hash": "fc80b9f2ef8e9342aedb5f354f58908c",
+    "semantic_hash": ""
+  },
+  "graphify-out/converted/anexo-c-indop-ibscbs-snnfse-v1.01_9a362079.md": {
+    "mtime": 1796157430.832054,
+    "ast_hash": "dddea8c32ddb2336420b0ef004216418",
+    "semantic_hash": ""
+  },
+  "graphify-out/converted/anexo-i-sefin-adn-dps-nfse-snnfse-v1.01-20260209_1453adff.md": {
+    "mtime": 1796157430.9437482,
+    "ast_hash": "5ffb71cc9483ebad923910e95c29b65c",
+    "semantic_hash": ""
+  },
+  "graphify-out/converted/anexo_viii-tabela-correlacao-v01-02-00-20261026_ccf1d3ec.md": {
+    "mtime": 1796157431.0540583,
+    "ast_hash": "e76e00e0bb4ee32d8b52dbea4f9dc4e5",
+    "semantic_hash": ""
+  },
+  "graphify-out/converted/anexovi-leiautesrn_rtc_ibscbs-v1-04-01-nt009_bf1653b5.md": {
+    "mtime": 1796157431.2173007,
+    "ast_hash": "f332556e4f4932b61d06cf820ab78bc9",
+    "semantic_hash": ""
+  },
+  "graphify-out/converted/anexovii-indop_ibscbs_v1-03-00-nt009_ffa157ef.md": {
+    "mtime": 1796157431.2393036,
+    "ast_hash": "20e2692e1eb7fe3f52c8a9ebf2de7962",
+    "semantic_hash": ""
+  },
+  "docs/nfse-schemas/nota-tecnica-009-se-cgnfs-e-v-1-01.pdf": {
+    "mtime": 1796153936.9576447,
+    "ast_hash": "e943a5f731bd4f56007f485ccd0ad26e",
     "semantic_hash": ""
   }
 }

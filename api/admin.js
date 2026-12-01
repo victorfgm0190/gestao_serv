@@ -11,6 +11,7 @@ import { recalcularDia } from './time-entries.js'
 // POST ?action=estornar-periodo  { company_id, year, month_from, month_to, dry_run }
 // POST ?action=migrate-billing-type   (idempotente — tipo de cobrança da regra financeira)
 // POST ?action=migrate-nf-override    (idempotente — NF digitada da regra no modo líquido)
+// POST ?action=migrate-ibscbs         (idempotente — leiaute da DPS e grupo IBS/CBS por emitente)
 //
 // ── Por que estornar e não marcar status='estornado' ────────────────────────────────
 // Nenhuma destas tabelas tem 'estornado' no vocabulário de status:
@@ -311,6 +312,52 @@ async function migrateNfOverride(sql, req, res) {
   return res.status(200).json({ success: true, coluna: col[0] })
 }
 
+// Leiaute da DPS por ambiente + configuração do grupo IBSCBS (Reforma Tributária).
+//
+// ⚠️ Defaults escolhidos para NÃO mudar a produção: `leiaute_dps_prod = 'nt004'`
+// mantém o XML byte a byte igual, e `ibscbs_mode = 'auto'` só envia o grupo com
+// competência >= 2027-01-01. `ibscbs_cindop` fica SEM default de propósito: é o
+// código da operação (Anexo VII-IndOp) e um valor plausível pré-preenchido é o jeito
+// mais fácil de declarar a operação errada sem perceber.
+//
+// Os CHECK existem aqui, ao contrário do resto do schema, porque um valor fora do
+// vocabulário não "some de um filtro": ele monta uma DPS com leiaute inexistente.
+export async function migrateIbscbs(sql, req, res) {
+  await sql`ALTER TABLE nfse_emitter_settings
+    ADD COLUMN IF NOT EXISTS leiaute_dps_prod    VARCHAR(10) NOT NULL DEFAULT 'nt004',
+    ADD COLUMN IF NOT EXISTS leiaute_dps_homolog VARCHAR(10) NOT NULL DEFAULT 'nt009',
+    ADD COLUMN IF NOT EXISTS ibscbs_mode         VARCHAR(12) NOT NULL DEFAULT 'auto',
+    ADD COLUMN IF NOT EXISTS ibscbs_cst          VARCHAR(3)  DEFAULT '000',
+    ADD COLUMN IF NOT EXISTS ibscbs_cclasstrib   VARCHAR(6)  DEFAULT '000001',
+    ADD COLUMN IF NOT EXISTS ibscbs_cindop       VARCHAR(6),
+    ADD COLUMN IF NOT EXISTS ibscbs_indfinal     SMALLINT    NOT NULL DEFAULT 0,
+    ADD COLUMN IF NOT EXISTS ibscbs_inddest      SMALLINT    NOT NULL DEFAULT 0,
+    ADD COLUMN IF NOT EXISTS ptottrib_sn         NUMERIC(5,2)`
+  await sql`DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'nfse_emitter_settings_ibscbs_chk') THEN
+      ALTER TABLE nfse_emitter_settings ADD CONSTRAINT nfse_emitter_settings_ibscbs_chk CHECK (
+        leiaute_dps_prod IN ('nt004','nt009') AND leiaute_dps_homolog IN ('nt004','nt009')
+        AND ibscbs_mode IN ('off','voluntario','auto')
+        AND ibscbs_indfinal IN (0,1) AND ibscbs_inddest IN (0,1));
+    END IF; END $$`
+  await sql`ALTER TABLE nfse_operations
+    ADD COLUMN IF NOT EXISTS ibscbs_enviado    BOOLEAN,
+    ADD COLUMN IF NOT EXISTS ibscbs_cst        VARCHAR(3),
+    ADD COLUMN IF NOT EXISTS ibscbs_cclasstrib VARCHAR(6),
+    ADD COLUMN IF NOT EXISTS leiaute_dps       VARCHAR(10)`
+  const cols = await sql`
+    SELECT table_name, column_name, data_type, column_default, is_nullable
+    FROM information_schema.columns
+    WHERE (table_name = 'nfse_emitter_settings' AND (column_name LIKE 'ibscbs_%' OR column_name LIKE 'leiaute_%' OR column_name = 'ptottrib_sn'))
+       OR (table_name = 'nfse_operations' AND (column_name LIKE 'ibscbs_%' OR column_name = 'leiaute_dps'))
+    ORDER BY table_name, ordinal_position`
+  const emitentes = await sql`
+    SELECT company_id, leiaute_dps_prod, leiaute_dps_homolog, ibscbs_mode, ibscbs_cst,
+           ibscbs_cclasstrib, ibscbs_cindop, ibscbs_indfinal, ibscbs_inddest, ptottrib_sn
+    FROM nfse_emitter_settings ORDER BY company_id`
+  return res.status(200).json({ success: true, colunas: cols, emitentes })
+}
+
 export default async function handler(req, res) {
   if (!requireAdmin(req, res)) return
   const sql = neon(process.env.DATABASE_URL)
@@ -320,7 +367,8 @@ export default async function handler(req, res) {
     if (req.query.action === 'estornar-periodo') return estornarPeriodo(sql, req, res)
     if (req.query.action === 'migrate-billing-type') return migrateBillingType(sql, req, res)
     if (req.query.action === 'migrate-nf-override') return migrateNfOverride(sql, req, res)
-    return res.status(400).json({ error: 'action inválida. Use ?action=estornar-periodo, ?action=migrate-billing-type ou ?action=migrate-nf-override' })
+    if (req.query.action === 'migrate-ibscbs') return migrateIbscbs(sql, req, res)
+    return res.status(400).json({ error: 'action inválida. Use ?action=estornar-periodo, ?action=migrate-billing-type, ?action=migrate-nf-override ou ?action=migrate-ibscbs' })
   } catch (error) {
     console.error('admin:', error)
     return res.status(500).json({ error: error.message })
