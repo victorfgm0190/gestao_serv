@@ -201,22 +201,17 @@ export default function Billing() {
     setContractForm(f => ({ ...f, invoice_value: v, tax_client_percent_used: p }))
   }
 
+  // Só os campos de imposto que esta tela altera. O PATCH preserva tudo o que não
+  // vier no body (lib/contract-fields.js → patchDoContrato). Antes o body copiava o
+  // contrato inteiro e esquecia `invoice_client_id` — o PATCH regravava a linha e
+  // apagava o tomador alternativo.
   async function updateContractTax(contract, overrides) {
-    const body = {
-      id: contract.id, name: contract.name, billing_type: contract.billing_type,
-      deslocamento_tipo: contract.deslocamento_tipo, deslocamento_valor_hora: contract.deslocamento_valor_hora,
-      contract_value: contract.contract_value, victor_fixed: contract.victor_fixed,
-      remainder_victor_pct: contract.remainder_victor_pct, remainder_fabricio_pct: contract.remainder_fabricio_pct,
-      has_tax: contract.has_tax, tax_percentage: contract.tax_percentage, tax_client_percent: contract.tax_client_percent,
-      is_active: contract.is_active, financial_rule_id: contract.financial_rule_id, notes: contract.notes,
-      displacement_hours: contract.displacement_hours, cnpj: contract.cnpj,
-      // PATCH reescreve a linha inteira — sem estes campos o contrato por projeto
-      // perderia a configuração de split ao atualizar o imposto por aqui.
-      projeto_split_mode: contract.projeto_split_mode, projeto_victor_pct: contract.projeto_victor_pct,
-      projeto_victor_fixed: contract.projeto_victor_fixed, projeto_expenses: contract.projeto_expenses,
-      ...overrides,
+    const body = { id: contract.id, ...overrides }
+    const r = await fetch('/api/contracts', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    if (!r.ok) {
+      const j = await r.json().catch(() => ({}))
+      alert(`Não foi possível atualizar o imposto do contrato: ${j.error || `HTTP ${r.status}`}`)
     }
-    await fetch('/api/contracts', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
   }
 
   // Se o imposto usado na fatura for maior que o cadastrado, oferece atualizar o contrato

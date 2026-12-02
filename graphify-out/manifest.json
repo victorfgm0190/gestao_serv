@@ -25,8 +25,8 @@
     "semantic_hash": ""
   },
   "api/contracts.js": {
-    "mtime": 1796223874.4265163,
-    "ast_hash": "d78990bd927258764c3ecc9a47153f3e",
+    "mtime": 1796224212.8103774,
+    "ast_hash": "39d52fc0bffada5ba8e2c2b548c9bc97",
     "semantic_hash": ""
   },
   "api/cron-sync.js": {
@@ -130,8 +130,8 @@
     "semantic_hash": ""
   },
   "src/pages/Billing.jsx": {
-    "mtime": 1794378333.845914,
-    "ast_hash": "8da4ebcbcf9845240d005d55a5202a1f",
+    "mtime": 1796224225.6019876,
+    "ast_hash": "8cc99ba4b4c508ca9b8a058e4d96abc4",
     "semantic_hash": ""
   },
   "src/pages/Clientes.jsx": {
@@ -250,8 +250,8 @@
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1796223925.0255759,
-    "ast_hash": "13de4521b6ff60855ac956949c8f8475",
+    "mtime": 1796224395.0902946,
+    "ast_hash": "53a71c7cc03f35d9f2c02c12658dea91",
     "semantic_hash": ""
   },
   "README.md": {
@@ -955,13 +955,13 @@
     "semantic_hash": ""
   },
   "lib/contract-fields.js": {
-    "mtime": 1796223851.825441,
-    "ast_hash": "1004a5191f7c8bee035746bf2ad83406",
+    "mtime": 1796224185.6543915,
+    "ast_hash": "da1c6e825715e38657e87abc5dd9cd7c",
     "semantic_hash": ""
   },
   "lib/contract-fields.test.js": {
-    "mtime": 1796223907.8930674,
-    "ast_hash": "1036d478f9c0d7e5015df0d8a65676f9",
+    "mtime": 1796224239.1271737,
+    "ast_hash": "525661323aead1840d0f79b424d46d85",
     "semantic_hash": ""
   }
 }

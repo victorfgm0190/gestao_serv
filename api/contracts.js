@@ -2,20 +2,14 @@ import { neon } from '@neondatabase/serverless'
 import { requireAuth } from '../lib/auth.js'
 // Números, split, imposto e require_nf: normalização única para POST e PATCH
 // (lib/contract-fields.js). '' em coluna numeric derrubava o PATCH inteiro.
-import { camposDoContrato } from '../lib/contract-fields.js'
-
-// Tomador da NF quando ele NÃO é o cliente do contrato (ex.: quem presta serviço à
-// Bokada mas fatura contra a holding). Vazio, inválido ou igual ao próprio cliente
-// grava NULL: "emitir para o cliente base" tem UM jeito de ser escrito, senão a
-// leitura precisaria testar as duas formas em todo consumidor.
+// PATCH parcial: campo AUSENTE preserva a coluna, ENVIADO vazio limpa (patchDoContrato).
 //
+// Tomador da NF (invoice_client_id) quando ele NÃO é o cliente do contrato (ex.: quem
+// presta serviço à Bokada mas fatura contra a holding). Vazio, inválido ou igual ao
+// próprio cliente grava NULL: "emitir para o cliente base" tem UM jeito de ser escrito.
 // ⚠️ É SÓ o tomador da nota. `client_id` continua mandando em rateio Victor/Fabrício,
-// regra financeira, recebível e apuração — trocar o tomador não muda de quem é o
-// serviço.
-const tomadorId = (v) => {
-  const n = parseInt(v, 10)
-  return Number.isInteger(n) && n > 0 ? n : null
-}
+// regra financeira, recebível e apuração.
+import { camposDoContrato, patchDoContrato, tomadorId } from '../lib/contract-fields.js'
 
 export default async function handler(req, res) {
   if (!requireAuth(req, res)) return
@@ -64,40 +58,42 @@ export default async function handler(req, res) {
 
   if (req.method === 'PATCH') {
     const { id, ...fields } = req.body
-    const n = camposDoContrato(fields, { patch: true })
+    // `t.<col>` = a chave veio no body; `v.<col>` = valor normalizado. Ausente
+    // preserva a coluna; enviado vazio limpa (lib/contract-fields.js). Escrito por
+    // extenso: o driver do Neon não compõe fragmentos de SQL.
+    const { tem: t, v } = patchDoContrato(fields)
     try {
       const result = await sql`
         UPDATE contracts SET
-          name = ${fields.name},
-          billing_type = ${fields.billing_type || 'mensal'},
-          deslocamento_tipo = ${fields.deslocamento_tipo || 'nao_cobrado'},
-          deslocamento_valor_hora = ${n.deslocamento_valor_hora},
-          displacement_hours = ${n.displacement_hours},
-          cnpj = ${fields.cnpj || null},
-          contract_value = ${n.contract_value},
-          victor_fixed = ${n.victor_fixed},
-          remainder_victor_pct = ${n.remainder_victor_pct},
-          remainder_fabricio_pct = ${n.remainder_fabricio_pct},
-          has_tax = ${n.has_tax},
-          tax_percentage = ${n.tax_percentage},
-          tax_client_percent = ${n.tax_client_percent},
-          is_active = ${fields.is_active},
-          financial_rule_id = ${n.financial_rule_id},
-          projeto_split_mode = ${fields.projeto_split_mode || 'direct_split'},
-          projeto_victor_pct = ${n.projeto_victor_pct},
-          projeto_victor_fixed = ${n.projeto_victor_fixed},
-          projeto_expenses = ${n.projeto_expenses},
+          name                    = CASE WHEN ${t.name}::boolean                    THEN ${v.name}::text                       ELSE name END,
+          billing_type            = CASE WHEN ${t.billing_type}::boolean            THEN ${v.billing_type}::text               ELSE billing_type END,
+          deslocamento_tipo       = CASE WHEN ${t.deslocamento_tipo}::boolean       THEN ${v.deslocamento_tipo}::text          ELSE deslocamento_tipo END,
+          deslocamento_valor_hora = CASE WHEN ${t.deslocamento_valor_hora}::boolean THEN ${v.deslocamento_valor_hora}::numeric ELSE deslocamento_valor_hora END,
+          displacement_hours      = CASE WHEN ${t.displacement_hours}::boolean      THEN ${v.displacement_hours}::numeric      ELSE displacement_hours END,
+          cnpj                    = CASE WHEN ${t.cnpj}::boolean                    THEN ${v.cnpj}::text                       ELSE cnpj END,
+          contract_value          = CASE WHEN ${t.contract_value}::boolean          THEN ${v.contract_value}::numeric          ELSE contract_value END,
+          victor_fixed            = CASE WHEN ${t.victor_fixed}::boolean            THEN ${v.victor_fixed}::numeric            ELSE victor_fixed END,
+          remainder_victor_pct    = CASE WHEN ${t.remainder_victor_pct}::boolean    THEN ${v.remainder_victor_pct}::numeric    ELSE remainder_victor_pct END,
+          remainder_fabricio_pct  = CASE WHEN ${t.remainder_fabricio_pct}::boolean  THEN ${v.remainder_fabricio_pct}::numeric  ELSE remainder_fabricio_pct END,
+          has_tax                 = CASE WHEN ${t.has_tax}::boolean                 THEN ${v.has_tax}::boolean                 ELSE has_tax END,
+          tax_percentage          = CASE WHEN ${t.tax_percentage}::boolean          THEN ${v.tax_percentage}::numeric          ELSE tax_percentage END,
+          tax_client_percent      = CASE WHEN ${t.tax_client_percent}::boolean      THEN ${v.tax_client_percent}::numeric      ELSE tax_client_percent END,
+          is_active               = CASE WHEN ${t.is_active}::boolean               THEN ${v.is_active}::boolean               ELSE is_active END,
+          financial_rule_id       = CASE WHEN ${t.financial_rule_id}::boolean       THEN ${v.financial_rule_id}::int           ELSE financial_rule_id END,
+          projeto_split_mode      = CASE WHEN ${t.projeto_split_mode}::boolean      THEN ${v.projeto_split_mode}::text         ELSE projeto_split_mode END,
+          projeto_victor_pct      = CASE WHEN ${t.projeto_victor_pct}::boolean      THEN ${v.projeto_victor_pct}::numeric      ELSE projeto_victor_pct END,
+          projeto_victor_fixed    = CASE WHEN ${t.projeto_victor_fixed}::boolean    THEN ${v.projeto_victor_fixed}::numeric    ELSE projeto_victor_fixed END,
+          projeto_expenses        = CASE WHEN ${t.projeto_expenses}::boolean        THEN ${v.projeto_expenses}::numeric        ELSE projeto_expenses END,
           -- NULLIF contra a COLUNA client_id (não contra o body): o PATCH não troca o
-          -- cliente do contrato, e assim "o tomador é o próprio cliente" cai em NULL
-          -- sem precisar de uma leitura extra para descobrir quem ele é.
-          invoice_client_id = NULLIF(${tomadorId(fields.invoice_client_id)}::int, client_id),
-          -- COALESCE preserva o valor atual quando a chave não veio no corpo: um PATCH
-          -- de outra tela (ou de um cliente antigo) não pode religar a NF em silêncio.
-          require_nf = COALESCE(${n.require_nf}::boolean, require_nf),
-          notes = ${fields.notes}
+          -- cliente do contrato, e assim "o tomador é o próprio cliente" cai em NULL.
+          invoice_client_id       = CASE WHEN ${t.invoice_client_id}::boolean       THEN NULLIF(${v.invoice_client_id}::int, client_id) ELSE invoice_client_id END,
+          -- require_nf ausente ou null preserva: outra tela não religa a NF em silêncio.
+          require_nf              = CASE WHEN ${t.require_nf}::boolean              THEN ${v.require_nf}::boolean              ELSE require_nf END,
+          notes                   = CASE WHEN ${t.notes}::boolean                   THEN ${v.notes}::text                      ELSE notes END
         WHERE id = ${id}
         RETURNING *
       `
+      if (!result[0]) return res.status(404).json({ error: 'Contrato não encontrado' })
       return res.status(200).json({ contract: result[0] })
     } catch (error) {
       return res.status(500).json({ error: error.message })
