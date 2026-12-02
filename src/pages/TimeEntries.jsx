@@ -4,7 +4,7 @@ import { todayBR } from '../lib/dateUtils'
 import HorasCalendar from '../components/HorasCalendar'
 import LoteAgendas from '../components/LoteAgendas'
 import BillingBadge from '../components/BillingBadge'
-import { BILLING_STATUS, FILTROS_FATURAMENTO, STATUS_PENDENTES } from '../../lib/billing-status.js'
+import { BILLING_STATUS, FILTROS_FATURAMENTO, GRUPOS_CARD, GRUPO_FATURAMENTO, grupoDoStatus } from '../../lib/billing-status.js'
 import { buscarOutraEmpresa, invalidarApontamentos } from '../lib/apontamentosCache'
 import { semDescricao } from '../lib/semDescricao'
 import { sobrepoe, faixaHorario } from '../lib/horasConflito'
@@ -475,11 +475,17 @@ export default function TimeEntries() {
   const totalVictor = filteredEntries.reduce((s, e) => s + (parseFloat(e.victor_share) || 0), 0)
   const totalFab = filteredEntries.reduce((s, e) => s + (parseFloat(e.fabricio_share) || 0), 0)
   const totalHoras = filteredEntries.reduce((s, e) => s + (parseFloat(e.hours) || 0), 0)
-  // Pendente = sem fatura ou com NF cancelada sem reemissão (STATUS_PENDENTES).
-  const horasPendentes = filteredEntries
-    .filter(e => STATUS_PENDENTES.has(e.billing_status || BILLING_STATUS.NAO_FATURADO))
-    .reduce((s, e) => s + (parseFloat(e.hours) || 0), 0)
-  const horasFaturadas = totalHoras - horasPendentes
+  // Horas por grupo do card (A faturar / NF pendente / Concluído) — o mapa
+  // status → grupo mora em lib/billing-status.js.
+  const horasPorGrupo = filteredEntries.reduce((m, e) => {
+    const g = grupoDoStatus(e.billing_status)
+    m[g] = (m[g] || 0) + (parseFloat(e.hours) || 0)
+    return m
+  }, {})
+  // Cliente filtrado cujos contratos (nos apontamentos do período) não requerem NF:
+  // "NF pendente" não se aplica e some do card.
+  const doClienteFiltrado = filterClient ? entries.filter(e => String(e.client_id) === String(filterClient)) : []
+  const clienteSemNf = doClienteFiltrado.length > 0 && doClienteFiltrado.every(e => e.requer_nf === false)
   const totalBruto = filteredEntries.reduce((s, e) => s + (parseFloat(e.gross_value) || 0), 0)
   // Imposto e líquido vêm GRAVADOS no apontamento (lib/time-entry-calc.js) — não
   // recalcular aqui. Lançamento antigo sem net_value cai em bruto − imposto.
@@ -671,8 +677,15 @@ export default function TimeEntries() {
         <div className="bg-surface shadow-sm dark:shadow-none border border-border rounded-xl p-4">
           <p className="text-muted text-xs mb-1">Total horas</p>
           <p className="text-text text-xl font-bold">{decimalToHHMM(totalHoras)}</p>
-          <p className="text-subtle text-xs mt-1">Pendente: <span className="text-text-3 font-mono">{decimalToHHMM(horasPendentes)}</span></p>
-          <p className="text-subtle text-xs">Faturado: <span className="text-text-3 font-mono">{decimalToHHMM(horasFaturadas)}</span></p>
+          <div className="mt-1">
+            {GRUPOS_CARD
+              .filter(([g]) => !(clienteSemNf && g === GRUPO_FATURAMENTO.NF_PENDENTE))
+              .map(([g, rotulo, criterio]) => (
+                <p key={g} className="text-subtle text-xs cursor-help" title={criterio}>
+                  {rotulo}: <span className="text-text-3 font-mono">{decimalToHHMM(horasPorGrupo[g] || 0)}</span>
+                </p>
+              ))}
+          </div>
           <p className="text-subtle text-xs mt-1">Bruto: <span className="text-text-3">{fmt(totalBruto)}</span></p>
           {totalImposto > 0 && (
             <p className="text-subtle text-xs">Imposto: <span className="text-red-700 dark:text-red-400">-{fmt(totalImposto)}</span></p>
