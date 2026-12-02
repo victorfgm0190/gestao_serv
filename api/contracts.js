@@ -1,17 +1,8 @@
 import { neon } from '@neondatabase/serverless'
 import { requireAuth } from '../lib/auth.js'
-
-// Split cadastrado. Não usar `|| 50`: 0 é um split legítimo (cliente 100/0)
-// e seria gravado como 50%.
-function splitPct(value, fallback) {
-  const n = parseFloat(value)
-  return isNaN(n) ? fallback : n
-}
-
-// Emite nota? Só `false` explícito desliga — cliente antigo que não manda a chave
-// (ou manda '' de um form) continua exigindo NF, que é o comportamento seguro:
-// contrato sem NF sai inteiro da apuração fiscal.
-const requerNf = (v) => !(v === false || v === 'false' || v === 0 || v === '0')
+// Números, split, imposto e require_nf: normalização única para POST e PATCH
+// (lib/contract-fields.js). '' em coluna numeric derrubava o PATCH inteiro.
+import { camposDoContrato } from '../lib/contract-fields.js'
 
 // Tomador da NF quando ele NÃO é o cliente do contrato (ex.: quem presta serviço à
 // Bokada mas fatura contra a holding). Vazio, inválido ou igual ao próprio cliente
@@ -57,11 +48,12 @@ export default async function handler(req, res) {
   }
 
   if (req.method === 'POST') {
-    const { company_id, client_id, invoice_client_id, name, billing_type, contract_value, victor_fixed, remainder_victor_pct, remainder_fabricio_pct, has_tax, tax_percentage, tax_client_percent, notes, deslocamento_tipo, deslocamento_valor_hora, displacement_hours, cnpj, financial_rule_id, projeto_split_mode, projeto_victor_pct, projeto_victor_fixed, projeto_expenses, require_nf } = req.body
+    const { company_id, client_id, invoice_client_id, name, billing_type, notes, deslocamento_tipo, cnpj, projeto_split_mode } = req.body
+    const n = camposDoContrato(req.body)
     try {
       const result = await sql`
         INSERT INTO contracts (company_id, client_id, name, billing_type, contract_value, victor_fixed, remainder_victor_pct, remainder_fabricio_pct, has_tax, tax_percentage, tax_client_percent, notes, deslocamento_tipo, deslocamento_valor_hora, displacement_hours, cnpj, financial_rule_id, projeto_split_mode, projeto_victor_pct, projeto_victor_fixed, projeto_expenses, require_nf, invoice_client_id)
-        VALUES (${company_id}, ${client_id}, ${name}, ${billing_type || 'contract'}, ${contract_value || 0}, ${victor_fixed || 0}, ${splitPct(remainder_victor_pct, 50)}, ${splitPct(remainder_fabricio_pct, 50)}, ${has_tax || false}, ${tax_percentage || null}, ${tax_client_percent || 0}, ${notes || null}, ${deslocamento_tipo || 'nao_cobrado'}, ${deslocamento_valor_hora || 0}, ${displacement_hours || 0}, ${cnpj || null}, ${financial_rule_id || null}, ${projeto_split_mode || 'direct_split'}, ${projeto_victor_pct || 0}, ${projeto_victor_fixed || 0}, ${projeto_expenses || 0}, ${requerNf(require_nf)}, NULLIF(${tomadorId(invoice_client_id)}::int, ${client_id}::int))
+        VALUES (${company_id}, ${client_id}, ${name}, ${billing_type || 'contract'}, ${n.contract_value}, ${n.victor_fixed}, ${n.remainder_victor_pct}, ${n.remainder_fabricio_pct}, ${n.has_tax}, ${n.tax_percentage}, ${n.tax_client_percent}, ${notes || null}, ${deslocamento_tipo || 'nao_cobrado'}, ${n.deslocamento_valor_hora}, ${n.displacement_hours}, ${cnpj || null}, ${n.financial_rule_id}, ${projeto_split_mode || 'direct_split'}, ${n.projeto_victor_pct}, ${n.projeto_victor_fixed}, ${n.projeto_expenses}, ${n.require_nf}, NULLIF(${tomadorId(invoice_client_id)}::int, ${client_id}::int))
         RETURNING *
       `
       return res.status(201).json({ contract: result[0] })
@@ -72,35 +64,36 @@ export default async function handler(req, res) {
 
   if (req.method === 'PATCH') {
     const { id, ...fields } = req.body
+    const n = camposDoContrato(fields, { patch: true })
     try {
       const result = await sql`
         UPDATE contracts SET
           name = ${fields.name},
           billing_type = ${fields.billing_type || 'mensal'},
           deslocamento_tipo = ${fields.deslocamento_tipo || 'nao_cobrado'},
-          deslocamento_valor_hora = ${fields.deslocamento_valor_hora || 0},
-          displacement_hours = ${fields.displacement_hours || 0},
+          deslocamento_valor_hora = ${n.deslocamento_valor_hora},
+          displacement_hours = ${n.displacement_hours},
           cnpj = ${fields.cnpj || null},
-          contract_value = ${fields.contract_value},
-          victor_fixed = ${fields.victor_fixed},
-          remainder_victor_pct = ${fields.remainder_victor_pct},
-          remainder_fabricio_pct = ${fields.remainder_fabricio_pct},
-          has_tax = ${fields.has_tax},
-          tax_percentage = ${fields.tax_percentage},
-          tax_client_percent = ${fields.tax_client_percent || 0},
+          contract_value = ${n.contract_value},
+          victor_fixed = ${n.victor_fixed},
+          remainder_victor_pct = ${n.remainder_victor_pct},
+          remainder_fabricio_pct = ${n.remainder_fabricio_pct},
+          has_tax = ${n.has_tax},
+          tax_percentage = ${n.tax_percentage},
+          tax_client_percent = ${n.tax_client_percent},
           is_active = ${fields.is_active},
-          financial_rule_id = ${fields.financial_rule_id || null},
+          financial_rule_id = ${n.financial_rule_id},
           projeto_split_mode = ${fields.projeto_split_mode || 'direct_split'},
-          projeto_victor_pct = ${fields.projeto_victor_pct || 0},
-          projeto_victor_fixed = ${fields.projeto_victor_fixed || 0},
-          projeto_expenses = ${fields.projeto_expenses || 0},
+          projeto_victor_pct = ${n.projeto_victor_pct},
+          projeto_victor_fixed = ${n.projeto_victor_fixed},
+          projeto_expenses = ${n.projeto_expenses},
           -- NULLIF contra a COLUNA client_id (não contra o body): o PATCH não troca o
           -- cliente do contrato, e assim "o tomador é o próprio cliente" cai em NULL
           -- sem precisar de uma leitura extra para descobrir quem ele é.
           invoice_client_id = NULLIF(${tomadorId(fields.invoice_client_id)}::int, client_id),
           -- COALESCE preserva o valor atual quando a chave não veio no corpo: um PATCH
           -- de outra tela (ou de um cliente antigo) não pode religar a NF em silêncio.
-          require_nf = COALESCE(${fields.require_nf === undefined ? null : requerNf(fields.require_nf)}::boolean, require_nf),
+          require_nf = COALESCE(${n.require_nf}::boolean, require_nf),
           notes = ${fields.notes}
         WHERE id = ${id}
         RETURNING *

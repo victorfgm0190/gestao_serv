@@ -43,6 +43,8 @@ export default function Contracts() {
   const [installments, setInstallments] = useState([])
   const [deletedInstallments, setDeletedInstallments] = useState([])
   const [savingContract, setSavingContract] = useState(false)
+  // Erro do último Salvar — mostrado no modal, que fica aberto.
+  const [erroContrato, setErroContrato] = useState('')
   // "Não" marcado com o select ainda vazio é um estado legítimo da TELA que não tem
   // representação no form (lá vazio é "usar o cliente base"). Por isso o radio tem
   // estado próprio — derivá-lo de `invoice_client_id` fecharia o select no primeiro
@@ -87,6 +89,7 @@ export default function Contracts() {
     setClientRules([])
     setInstallments([])
     setDeletedInstallments([])
+    setErroContrato('')
     setShowModal(true)
   }
 
@@ -157,6 +160,7 @@ export default function Contracts() {
     if (isProjeto ? installments.length === 0 : !(modoAgenda || form.contract_value)) return
     if (savingContract) return
     setSavingContract(true)
+    setErroContrato('')
     try {
       // Faturado pela Agenda: valor, fixo, split e imposto são os da regra — gravar o
       // que estiver no form deixaria o 50/50 padrão num contrato de regra 100/0.
@@ -166,9 +170,16 @@ export default function Contracts() {
       const method = editContract ? 'PATCH' : 'POST'
       const body = editContract ? { id: editContract.id, ...payload, is_active: true } : { ...payload, company_id: activeCompany.id }
       const res = await fetch('/api/contracts', { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
-      const data = await res.json()
+      const data = await res.json().catch(() => ({}))
+      // ⚠️ Status primeiro. Antes, na edição, `editContract.id` sempre existia e um
+      // 500 do PATCH fechava o modal como se tivesse salvo (o "Requer NF?" que
+      // "voltava marcado" do contrato 8 era um UPDATE recusado, escondido aqui).
+      if (!res.ok) {
+        setErroContrato(`Não foi possível salvar o contrato: ${data.error || `HTTP ${res.status}`}`)
+        return
+      }
       const contractId = editContract ? editContract.id : data.contract?.id
-      if (!contractId) { alert('Erro ao salvar contrato: ' + (data.error || 'Falha')); return }
+      if (!contractId) { setErroContrato('Não foi possível salvar o contrato: resposta sem id.'); return }
       if (isProjeto) await persistInstallments(contractId)
 
       setShowModal(false)
@@ -180,7 +191,7 @@ export default function Contracts() {
       fetchAll()
     } catch(e) {
       console.error(e)
-      alert('Erro ao salvar contrato.')
+      setErroContrato('Erro de conexão ao salvar o contrato.')
     } finally {
       setSavingContract(false)
     }
@@ -217,6 +228,7 @@ export default function Contracts() {
     setDeletedInstallments([])
     if ((c.billing_type || 'mensal') === 'por_projeto') loadInstallments(c.id)
     else setInstallments([])
+    setErroContrato('')
     setShowModal(true)
   }
 
@@ -689,8 +701,11 @@ export default function Contracts() {
                 <textarea placeholder="Observações" value={form.notes} onChange={e=>setForm(f=>({...f,notes:e.target.value}))} rows={2} className="w-full bg-surface-2 border border-border-strong rounded-lg px-3 py-2 text-text text-sm placeholder-subtle focus:outline-none focus:border-blue-500 resize-none"/>
               </div>
             </div>
+            {erroContrato && (
+              <p className="mt-3 text-red-700 dark:text-red-400 text-xs bg-red-50 dark:bg-red-500/10 border border-red-300 dark:border-red-500/30 rounded-lg px-3 py-2">{erroContrato}</p>
+            )}
             <div className="flex gap-3 mt-5">
-              <button onClick={()=>{setShowModal(false);setEditContract(null)}} className="flex-1 py-2 bg-surface-2 hover:bg-surface-3 text-text-3 rounded-lg text-sm">Cancelar</button>
+              <button onClick={()=>{setShowModal(false);setEditContract(null);setErroContrato('')}} className="flex-1 py-2 bg-surface-2 hover:bg-surface-3 text-text-3 rounded-lg text-sm">Cancelar</button>
               <button onClick={saveContract} disabled={!form.financial_rule_id || savingContract || (isProjeto && installments.length === 0)} className="flex-1 py-2 bg-blue-600 hover:bg-blue-500 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg text-sm font-medium">{savingContract ? 'Salvando...' : 'Salvar'}</button>
             </div>
           </div>
