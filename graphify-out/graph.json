@@ -43,7 +43,7 @@
       "source_location": "L3",
       "_origin": "ast",
       "id": "ref_react",
-      "community": 60,
+      "community": 58,
       "community_name": "react",
       "norm_label": "react"
     },
@@ -318,8 +318,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "api_contracts",
-      "community": 76,
-      "community_name": "nfse-emitter-settings.js",
+      "community": 40,
+      "community_name": "@neondatabase/serverless",
       "norm_label": "contracts.js"
     },
     {
@@ -329,8 +329,8 @@
       "source_location": "L6",
       "_origin": "ast",
       "id": "api_contracts_splitpct",
-      "community": 76,
-      "community_name": "nfse-emitter-settings.js",
+      "community": 40,
+      "community_name": "@neondatabase/serverless",
       "norm_label": "splitpct()"
     },
     {
@@ -340,8 +340,8 @@
       "source_location": "L14",
       "_origin": "ast",
       "id": "api_contracts_requernf",
-      "community": 76,
-      "community_name": "nfse-emitter-settings.js",
+      "community": 40,
+      "community_name": "@neondatabase/serverless",
       "norm_label": "requernf()"
     },
     {
@@ -351,8 +351,8 @@
       "source_location": "L24",
       "_origin": "ast",
       "id": "api_contracts_tomadorid",
-      "community": 76,
-      "community_name": "nfse-emitter-settings.js",
+      "community": 40,
+      "community_name": "@neondatabase/serverless",
       "norm_label": "tomadorid()"
     },
     {
@@ -362,8 +362,8 @@
       "source_location": "L29",
       "_origin": "ast",
       "id": "api_contracts_handler",
-      "community": 76,
-      "community_name": "nfse-emitter-settings.js",
+      "community": 40,
+      "community_name": "@neondatabase/serverless",
       "norm_label": "handler()"
     },
     {
@@ -571,8 +571,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "api_financial_rules",
-      "community": 31,
-      "community_name": "8. Workflow de desenvolvimento",
+      "community": 11,
+      "community_name": "taxCalc.js",
       "norm_label": "financial-rules.js"
     },
     {
@@ -582,8 +582,8 @@
       "source_location": "L8",
       "_origin": "ast",
       "id": "api_financial_rules_splitpct",
-      "community": 31,
-      "community_name": "8. Workflow de desenvolvimento",
+      "community": 11,
+      "community_name": "taxCalc.js",
       "norm_label": "splitpct()"
     },
     {
@@ -593,8 +593,8 @@
       "source_location": "L13",
       "_origin": "ast",
       "id": "api_financial_rules_numornull",
-      "community": 31,
-      "community_name": "8. Workflow de desenvolvimento",
+      "community": 11,
+      "community_name": "taxCalc.js",
       "norm_label": "numornull()"
     },
     {
@@ -604,8 +604,8 @@
       "source_location": "L19",
       "_origin": "ast",
       "id": "api_financial_rules_camposdaregra",
-      "community": 31,
-      "community_name": "8. Workflow de desenvolvimento",
+      "community": 11,
+      "community_name": "taxCalc.js",
       "norm_label": "camposdaregra()"
     },
     {
@@ -615,8 +615,8 @@
       "source_location": "L64",
       "_origin": "ast",
       "id": "api_financial_rules_handler",
-      "community": 31,
-      "community_name": "8. Workflow de desenvolvimento",
+      "community": 11,
+      "community_name": "taxCalc.js",
       "norm_label": "handler()"
     },
     {
@@ -901,8 +901,8 @@
       "source_location": "L1105",
       "_origin": "ast",
       "id": "api_fiscal_obligations_apurarcompetencia",
-      "community": 23,
-      "community_name": "taxCalc.js",
+      "community": 4,
+      "community_name": "6. Regras de neg\u00f3cio financeiro",
       "norm_label": "apurarcompetencia()"
     },
     {
@@ -1209,8 +1209,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "api_login",
-      "community": 24,
-      "community_name": "Financial",
+      "community": 9,
+      "community_name": "payable-payments.js",
       "norm_label": "login.js"
     },
     {
@@ -1220,8 +1220,8 @@
       "source_location": "L6",
       "_origin": "ast",
       "id": "api_login_handler",
-      "community": 24,
-      "community_name": "Financial",
+      "community": 9,
+      "community_name": "payable-payments.js",
       "norm_label": "handler()"
     },
     {
@@ -1275,8 +1275,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "api_nfse_cancel",
-      "community": 65,
-      "community_name": "nfse-emit.js",
+      "community": 0,
+      "community_name": "main.jsx",
       "norm_label": "nfse-cancel.js"
     },
     {
@@ -1286,8 +1286,8 @@
       "source_location": "L17",
       "_origin": "ast",
       "id": "api_nfse_cancel_cancelaveis",
-      "community": 65,
-      "community_name": "nfse-emit.js",
+      "community": 0,
+      "community_name": "main.jsx",
       "norm_label": "cancelaveis"
     },
     {
@@ -1297,8 +1297,8 @@
       "source_location": "L19",
       "_origin": "ast",
       "id": "api_nfse_cancel_handler",
-      "community": 65,
-      "community_name": "nfse-emit.js",
+      "community": 0,
+      "community_name": "main.jsx",
       "norm_label": "handler()"
     },
     {
@@ -1330,8 +1330,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "api_nfse_consultar",
-      "community": 65,
-      "community_name": "nfse-emit.js",
+      "community": 0,
+      "community_name": "main.jsx",
       "norm_label": "nfse-consultar.js"
     },
     {
@@ -1341,8 +1341,8 @@
       "source_location": "L21",
       "_origin": "ast",
       "id": "api_nfse_consultar_handler",
-      "community": 65,
-      "community_name": "nfse-emit.js",
+      "community": 0,
+      "community_name": "main.jsx",
       "norm_label": "handler()"
     },
     {
@@ -1429,8 +1429,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "api_nfse_download_xml_oficial",
-      "community": 65,
-      "community_name": "nfse-emit.js",
+      "community": 29,
+      "community_name": "react-dom",
       "norm_label": "nfse-download-xml-oficial.js"
     },
     {
@@ -1440,8 +1440,8 @@
       "source_location": "L36",
       "_origin": "ast",
       "id": "api_nfse_download_xml_oficial_consultarportal",
-      "community": 65,
-      "community_name": "nfse-emit.js",
+      "community": 29,
+      "community_name": "react-dom",
       "norm_label": "consultarportal()"
     },
     {
@@ -1451,8 +1451,8 @@
       "source_location": "L55",
       "_origin": "ast",
       "id": "api_nfse_download_xml_oficial_handler",
-      "community": 65,
-      "community_name": "nfse-emit.js",
+      "community": 29,
+      "community_name": "react-dom",
       "norm_label": "handler()"
     },
     {
@@ -1484,8 +1484,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "api_nfse_emit",
-      "community": 40,
-      "community_name": "@neondatabase/serverless",
+      "community": 0,
+      "community_name": "main.jsx",
       "norm_label": "nfse-emit.js"
     },
     {
@@ -1495,8 +1495,8 @@
       "source_location": "L27",
       "_origin": "ast",
       "id": "api_nfse_emit_handler",
-      "community": 40,
-      "community_name": "@neondatabase/serverless",
+      "community": 0,
+      "community_name": "main.jsx",
       "norm_label": "handler()"
     },
     {
@@ -1572,8 +1572,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "api_nfse_events",
-      "community": 9,
-      "community_name": "payable-payments.js",
+      "community": 70,
+      "community_name": "nfse-events.js",
       "norm_label": "nfse-events.js"
     },
     {
@@ -1583,8 +1583,8 @@
       "source_location": "L6",
       "_origin": "ast",
       "id": "api_nfse_events_handler",
-      "community": 9,
-      "community_name": "payable-payments.js",
+      "community": 70,
+      "community_name": "nfse-events.js",
       "norm_label": "handler()"
     },
     {
@@ -1693,8 +1693,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "api_nfse_substituir",
-      "community": 40,
-      "community_name": "@neondatabase/serverless",
+      "community": 0,
+      "community_name": "main.jsx",
       "norm_label": "nfse-substituir.js"
     },
     {
@@ -1704,8 +1704,8 @@
       "source_location": "L44",
       "_origin": "ast",
       "id": "api_nfse_substituir_simples_travado",
-      "community": 40,
-      "community_name": "@neondatabase/serverless",
+      "community": 0,
+      "community_name": "main.jsx",
       "norm_label": "simples_travado"
     },
     {
@@ -1715,8 +1715,8 @@
       "source_location": "L45",
       "_origin": "ast",
       "id": "api_nfse_substituir_substituiveis",
-      "community": 40,
-      "community_name": "@neondatabase/serverless",
+      "community": 0,
+      "community_name": "main.jsx",
       "norm_label": "substituiveis"
     },
     {
@@ -1726,8 +1726,8 @@
       "source_location": "L47",
       "_origin": "ast",
       "id": "api_nfse_substituir_handler",
-      "community": 40,
-      "community_name": "@neondatabase/serverless",
+      "community": 0,
+      "community_name": "main.jsx",
       "norm_label": "handler()"
     },
     {
@@ -2056,8 +2056,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "api_recalc_time_entries",
-      "community": 11,
-      "community_name": "taxCalc.js",
+      "community": 8,
+      "community_name": "valorDevido",
       "norm_label": "recalc-time-entries.js"
     },
     {
@@ -2067,8 +2067,8 @@
       "source_location": "L17",
       "_origin": "ast",
       "id": "api_recalc_time_entries_handler",
-      "community": 11,
-      "community_name": "taxCalc.js",
+      "community": 8,
+      "community_name": "valorDevido",
       "norm_label": "handler()"
     },
     {
@@ -2163,7 +2163,7 @@
       "label": "timeToDecimal()",
       "file_type": "code",
       "source_file": "api/time-entries.js",
-      "source_location": "L11",
+      "source_location": "L12",
       "_origin": "ast",
       "id": "api_time_entries_timetodecimal",
       "community": 8,
@@ -2174,7 +2174,7 @@
       "label": "calcularHoras()",
       "file_type": "code",
       "source_file": "api/time-entries.js",
-      "source_location": "L17",
+      "source_location": "L18",
       "_origin": "ast",
       "id": "api_time_entries_calcularhoras",
       "community": 8,
@@ -2185,7 +2185,7 @@
       "label": "recalcularDia()",
       "file_type": "code",
       "source_file": "api/time-entries.js",
-      "source_location": "L40",
+      "source_location": "L41",
       "_origin": "ast",
       "id": "api_time_entries_recalculardia",
       "community": 8,
@@ -2196,7 +2196,7 @@
       "label": "EMPRESAS",
       "file_type": "code",
       "source_file": "api/time-entries.js",
-      "source_location": "L89",
+      "source_location": "L90",
       "_origin": "ast",
       "id": "api_time_entries_empresas",
       "community": 8,
@@ -2207,7 +2207,7 @@
       "label": "prepararLancamento()",
       "file_type": "code",
       "source_file": "api/time-entries.js",
-      "source_location": "L96",
+      "source_location": "L97",
       "_origin": "ast",
       "id": "api_time_entries_prepararlancamento",
       "community": 8,
@@ -2218,7 +2218,7 @@
       "label": "inserirLancamento()",
       "file_type": "code",
       "source_file": "api/time-entries.js",
-      "source_location": "L150",
+      "source_location": "L151",
       "_origin": "ast",
       "id": "api_time_entries_inserirlancamento",
       "community": 8,
@@ -2229,7 +2229,7 @@
       "label": "lancarEmLote()",
       "file_type": "code",
       "source_file": "api/time-entries.js",
-      "source_location": "L176",
+      "source_location": "L177",
       "_origin": "ast",
       "id": "api_time_entries_lancaremlote",
       "community": 8,
@@ -2240,7 +2240,7 @@
       "label": "apontamentoArrastavel()",
       "file_type": "code",
       "source_file": "api/time-entries.js",
-      "source_location": "L215",
+      "source_location": "L216",
       "_origin": "ast",
       "id": "api_time_entries_apontamentoarrastavel",
       "community": 8,
@@ -2251,7 +2251,7 @@
       "label": "moverData()",
       "file_type": "code",
       "source_file": "api/time-entries.js",
-      "source_location": "L233",
+      "source_location": "L234",
       "_origin": "ast",
       "id": "api_time_entries_moverdata",
       "community": 8,
@@ -2262,7 +2262,7 @@
       "label": "copiarApontamento()",
       "file_type": "code",
       "source_file": "api/time-entries.js",
-      "source_location": "L252",
+      "source_location": "L253",
       "_origin": "ast",
       "id": "api_time_entries_copiarapontamento",
       "community": 8,
@@ -2273,7 +2273,7 @@
       "label": "handler()",
       "file_type": "code",
       "source_file": "api/time-entries.js",
-      "source_location": "L272",
+      "source_location": "L273",
       "_origin": "ast",
       "id": "api_time_entries_handler",
       "community": 8,
@@ -2287,8 +2287,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "api_users",
-      "community": 24,
-      "community_name": "Financial",
+      "community": 9,
+      "community_name": "payable-payments.js",
       "norm_label": "users.js"
     },
     {
@@ -2298,8 +2298,8 @@
       "source_location": "L6",
       "_origin": "ast",
       "id": "api_users_handler",
-      "community": 24,
-      "community_name": "Financial",
+      "community": 9,
+      "community_name": "payable-payments.js",
       "norm_label": "handler()"
     },
     {
@@ -2331,8 +2331,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "lib_auth",
-      "community": 24,
-      "community_name": "Financial",
+      "community": 9,
+      "community_name": "payable-payments.js",
       "norm_label": "auth.js"
     },
     {
@@ -2342,8 +2342,8 @@
       "source_location": "L9",
       "_origin": "ast",
       "id": "lib_auth_secret",
-      "community": 24,
-      "community_name": "Financial",
+      "community": 9,
+      "community_name": "payable-payments.js",
       "norm_label": "secret()"
     },
     {
@@ -2353,8 +2353,8 @@
       "source_location": "L17",
       "_origin": "ast",
       "id": "lib_auth_b64url",
-      "community": 24,
-      "community_name": "Financial",
+      "community": 9,
+      "community_name": "payable-payments.js",
       "norm_label": "b64url()"
     },
     {
@@ -2364,8 +2364,8 @@
       "source_location": "L19",
       "_origin": "ast",
       "id": "lib_auth_eq",
-      "community": 24,
-      "community_name": "Financial",
+      "community": 9,
+      "community_name": "payable-payments.js",
       "norm_label": "eq()"
     },
     {
@@ -2375,8 +2375,8 @@
       "source_location": "L28",
       "_origin": "ast",
       "id": "lib_auth_hashpassword",
-      "community": 24,
-      "community_name": "Financial",
+      "community": 9,
+      "community_name": "payable-payments.js",
       "norm_label": "hashpassword()"
     },
     {
@@ -2386,8 +2386,8 @@
       "source_location": "L34",
       "_origin": "ast",
       "id": "lib_auth_verifypassword",
-      "community": 24,
-      "community_name": "Financial",
+      "community": 9,
+      "community_name": "payable-payments.js",
       "norm_label": "verifypassword()"
     },
     {
@@ -2397,8 +2397,8 @@
       "source_location": "L48",
       "_origin": "ast",
       "id": "lib_auth_signtoken",
-      "community": 24,
-      "community_name": "Financial",
+      "community": 9,
+      "community_name": "payable-payments.js",
       "norm_label": "signtoken()"
     },
     {
@@ -2408,8 +2408,8 @@
       "source_location": "L58",
       "_origin": "ast",
       "id": "lib_auth_verifytoken",
-      "community": 24,
-      "community_name": "Financial",
+      "community": 9,
+      "community_name": "payable-payments.js",
       "norm_label": "verifytoken()"
     },
     {
@@ -2419,8 +2419,8 @@
       "source_location": "L85",
       "_origin": "ast",
       "id": "lib_auth_checkmastercredentials",
-      "community": 24,
-      "community_name": "Financial",
+      "community": 9,
+      "community_name": "payable-payments.js",
       "norm_label": "checkmastercredentials()"
     },
     {
@@ -2430,8 +2430,8 @@
       "source_location": "L95",
       "_origin": "ast",
       "id": "lib_auth_ismasterusername",
-      "community": 24,
-      "community_name": "Financial",
+      "community": 9,
+      "community_name": "payable-payments.js",
       "norm_label": "ismasterusername()"
     },
     {
@@ -2452,9 +2452,75 @@
       "source_location": "L119",
       "_origin": "ast",
       "id": "lib_auth_requiremaster",
-      "community": 24,
-      "community_name": "Financial",
+      "community": 9,
+      "community_name": "payable-payments.js",
       "norm_label": "requiremaster()"
+    },
+    {
+      "label": "billing-status.js",
+      "file_type": "code",
+      "source_file": "lib/billing-status.js",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "lib_billing_status",
+      "community": 52,
+      "community_name": "FiscalObligations.jsx",
+      "norm_label": "billing-status.js"
+    },
+    {
+      "label": "BILLING_STATUS",
+      "file_type": "code",
+      "source_file": "lib/billing-status.js",
+      "source_location": "L15",
+      "_origin": "ast",
+      "id": "lib_billing_status_billing_status",
+      "community": 52,
+      "community_name": "FiscalObligations.jsx",
+      "norm_label": "billing_status"
+    },
+    {
+      "label": "statusFaturamento()",
+      "file_type": "code",
+      "source_file": "lib/billing-status.js",
+      "source_location": "L26",
+      "_origin": "ast",
+      "id": "lib_billing_status_statusfaturamento",
+      "community": 52,
+      "community_name": "FiscalObligations.jsx",
+      "norm_label": "statusfaturamento()"
+    },
+    {
+      "label": "FILTROS_FATURAMENTO",
+      "file_type": "code",
+      "source_file": "lib/billing-status.js",
+      "source_location": "L37",
+      "_origin": "ast",
+      "id": "lib_billing_status_filtros_faturamento",
+      "community": 52,
+      "community_name": "FiscalObligations.jsx",
+      "norm_label": "filtros_faturamento"
+    },
+    {
+      "label": "billing-status.test.js",
+      "file_type": "code",
+      "source_file": "lib/billing-status.test.js",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "lib_billing_status_test",
+      "community": 52,
+      "community_name": "FiscalObligations.jsx",
+      "norm_label": "billing-status.test.js"
+    },
+    {
+      "label": "casos",
+      "file_type": "code",
+      "source_file": "lib/billing-status.test.js",
+      "source_location": "L5",
+      "_origin": "ast",
+      "id": "lib_billing_status_test_casos",
+      "community": 52,
+      "community_name": "FiscalObligations.jsx",
+      "norm_label": "casos"
     },
     {
       "label": "billing-type.js",
@@ -2474,8 +2540,8 @@
       "source_location": "L15",
       "_origin": "ast",
       "id": "lib_billing_type_tipos_cobranca",
-      "community": 31,
-      "community_name": "8. Workflow de desenvolvimento",
+      "community": 11,
+      "community_name": "taxCalc.js",
       "norm_label": "tipos_cobranca"
     },
     {
@@ -2518,8 +2584,8 @@
       "source_location": "L48",
       "_origin": "ast",
       "id": "lib_billing_type_nfautomatica",
-      "community": 11,
-      "community_name": "taxCalc.js",
+      "community": 31,
+      "community_name": "8. Workflow de desenvolvimento",
       "norm_label": "nfautomatica()"
     },
     {
@@ -2584,8 +2650,8 @@
       "source_location": "L105",
       "_origin": "ast",
       "id": "lib_billing_type_cotasdediaria",
-      "community": 11,
-      "community_name": "taxCalc.js",
+      "community": 8,
+      "community_name": "valorDevido",
       "norm_label": "cotasdediaria()"
     },
     {
@@ -4014,8 +4080,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "lib_financial_rule",
-      "community": 23,
-      "community_name": "taxCalc.js",
+      "community": 8,
+      "community_name": "valorDevido",
       "norm_label": "financial-rule.js"
     },
     {
@@ -4080,8 +4146,8 @@
       "source_location": "L26",
       "_origin": "ast",
       "id": "lib_fiscal_lines_ordem_kind",
-      "community": 4,
-      "community_name": "6. Regras de neg\u00f3cio financeiro",
+      "community": 67,
+      "community_name": "Clientes.jsx",
       "norm_label": "ordem_kind"
     },
     {
@@ -4256,8 +4322,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "lib_fiscal_status",
-      "community": 4,
-      "community_name": "6. Regras de neg\u00f3cio financeiro",
+      "community": 67,
+      "community_name": "Clientes.jsx",
       "norm_label": "fiscal-status.js"
     },
     {
@@ -4267,8 +4333,8 @@
       "source_location": "L10",
       "_origin": "ast",
       "id": "lib_fiscal_status_num",
-      "community": 4,
-      "community_name": "6. Regras de neg\u00f3cio financeiro",
+      "community": 67,
+      "community_name": "Clientes.jsx",
       "norm_label": "num()"
     },
     {
@@ -4289,8 +4355,8 @@
       "source_location": "L31",
       "_origin": "ast",
       "id": "lib_fiscal_status_statusobrigacao",
-      "community": 4,
-      "community_name": "6. Regras de neg\u00f3cio financeiro",
+      "community": 67,
+      "community_name": "Clientes.jsx",
       "norm_label": "statusobrigacao()"
     },
     {
@@ -4355,8 +4421,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "lib_lote_agendas_test",
-      "community": 8,
-      "community_name": "valorDevido",
+      "community": 55,
+      "community_name": "dotenv",
       "norm_label": "lote-agendas.test.js"
     },
     {
@@ -4366,8 +4432,8 @@
       "source_location": "L8",
       "_origin": "ast",
       "id": "lib_lote_agendas_test_sql",
-      "community": 8,
-      "community_name": "valorDevido",
+      "community": 55,
+      "community_name": "dotenv",
       "norm_label": "sql"
     },
     {
@@ -4377,8 +4443,8 @@
       "source_location": "L9",
       "_origin": "ast",
       "id": "lib_lote_agendas_test_token",
-      "community": 8,
-      "community_name": "valorDevido",
+      "community": 55,
+      "community_name": "dotenv",
       "norm_label": "token"
     },
     {
@@ -4388,8 +4454,8 @@
       "source_location": "L10",
       "_origin": "ast",
       "id": "lib_lote_agendas_test_criados",
-      "community": 8,
-      "community_name": "valorDevido",
+      "community": 55,
+      "community_name": "dotenv",
       "norm_label": "criados"
     },
     {
@@ -4399,8 +4465,8 @@
       "source_location": "L12",
       "_origin": "ast",
       "id": "lib_lote_agendas_test_chamar",
-      "community": 8,
-      "community_name": "valorDevido",
+      "community": 55,
+      "community_name": "dotenv",
       "norm_label": "chamar()"
     },
     {
@@ -4410,8 +4476,8 @@
       "source_location": "L18",
       "_origin": "ast",
       "id": "lib_lote_agendas_test_contar",
-      "community": 8,
-      "community_name": "valorDevido",
+      "community": 55,
+      "community_name": "dotenv",
       "norm_label": "contar()"
     },
     {
@@ -4421,8 +4487,8 @@
       "source_location": "L19",
       "_origin": "ast",
       "id": "lib_lote_agendas_test_ok",
-      "community": 8,
-      "community_name": "valorDevido",
+      "community": 55,
+      "community_name": "dotenv",
       "norm_label": "ok()"
     },
     {
@@ -4432,8 +4498,8 @@
       "source_location": "L20",
       "_origin": "ast",
       "id": "lib_lote_agendas_test_item",
-      "community": 8,
-      "community_name": "valorDevido",
+      "community": 55,
+      "community_name": "dotenv",
       "norm_label": "item()"
     },
     {
@@ -4531,8 +4597,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "lib_nfse_adn_client",
-      "community": 74,
-      "community_name": "victor-recorte.js",
+      "community": 29,
+      "community_name": "react-dom",
       "norm_label": "nfse-adn-client.js"
     },
     {
@@ -4542,8 +4608,8 @@
       "source_location": "L27",
       "_origin": "ast",
       "id": "lib_nfse_adn_client_urls_sefin",
-      "community": 74,
-      "community_name": "victor-recorte.js",
+      "community": 29,
+      "community_name": "react-dom",
       "norm_label": "urls_sefin"
     },
     {
@@ -4553,8 +4619,8 @@
       "source_location": "L34",
       "_origin": "ast",
       "id": "lib_nfse_adn_client_urls_adn",
-      "community": 74,
-      "community_name": "victor-recorte.js",
+      "community": 29,
+      "community_name": "react-dom",
       "norm_label": "urls_adn"
     },
     {
@@ -4707,8 +4773,8 @@
       "source_location": "L42",
       "_origin": "ast",
       "id": "lib_nfse_cancel_test_t",
-      "community": 7,
-      "community_name": "Financial.jsx",
+      "community": 58,
+      "community_name": "react",
       "norm_label": "t()"
     },
     {
@@ -4883,8 +4949,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "lib_nfse_cert_manager",
-      "community": 40,
-      "community_name": "@neondatabase/serverless",
+      "community": 0,
+      "community_name": "main.jsx",
       "norm_label": "nfse-cert-manager.js"
     },
     {
@@ -5587,8 +5653,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "lib_nfse_events",
-      "community": 65,
-      "community_name": "nfse-emit.js",
+      "community": 70,
+      "community_name": "nfse-events.js",
       "norm_label": "nfse-events.js"
     },
     {
@@ -5598,8 +5664,8 @@
       "source_location": "L5",
       "_origin": "ast",
       "id": "lib_nfse_events_eventos",
-      "community": 65,
-      "community_name": "nfse-emit.js",
+      "community": 0,
+      "community_name": "main.jsx",
       "norm_label": "eventos"
     },
     {
@@ -5609,8 +5675,8 @@
       "source_location": "L21",
       "_origin": "ast",
       "id": "lib_nfse_events_rotulos",
-      "community": 9,
-      "community_name": "payable-payments.js",
+      "community": 70,
+      "community_name": "nfse-events.js",
       "norm_label": "rotulos"
     },
     {
@@ -5620,8 +5686,8 @@
       "source_location": "L44",
       "_origin": "ast",
       "id": "lib_nfse_events_registrarevento",
-      "community": 65,
-      "community_name": "nfse-emit.js",
+      "community": 0,
+      "community_name": "main.jsx",
       "norm_label": "registrarevento()"
     },
     {
@@ -5631,8 +5697,8 @@
       "source_location": "L62",
       "_origin": "ast",
       "id": "lib_nfse_events_listareventos",
-      "community": 9,
-      "community_name": "payable-payments.js",
+      "community": 70,
+      "community_name": "nfse-events.js",
       "norm_label": "listareventos()"
     },
     {
@@ -5741,8 +5807,8 @@
       "source_location": "L96",
       "_origin": "ast",
       "id": "lib_nfse_ibscbs_auditoriaibscbs",
-      "community": 40,
-      "community_name": "@neondatabase/serverless",
+      "community": 0,
+      "community_name": "main.jsx",
       "norm_label": "auditoriaibscbs()"
     },
     {
@@ -5884,8 +5950,8 @@
       "source_location": "L58",
       "_origin": "ast",
       "id": "lib_nfse_operations_abriroperacao",
-      "community": 65,
-      "community_name": "nfse-emit.js",
+      "community": 0,
+      "community_name": "main.jsx",
       "norm_label": "abriroperacao()"
     },
     {
@@ -5895,8 +5961,8 @@
       "source_location": "L92",
       "_origin": "ast",
       "id": "lib_nfse_operations_fecharoperacao",
-      "community": 65,
-      "community_name": "nfse-emit.js",
+      "community": 0,
+      "community_name": "main.jsx",
       "norm_label": "fecharoperacao()"
     },
     {
@@ -6027,8 +6093,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "lib_nfse_setup_check",
-      "community": 40,
-      "community_name": "@neondatabase/serverless",
+      "community": 0,
+      "community_name": "main.jsx",
       "norm_label": "nfse-setup-check.js"
     },
     {
@@ -6038,8 +6104,8 @@
       "source_location": "L26",
       "_origin": "ast",
       "id": "lib_nfse_setup_check_campos_emitente",
-      "community": 40,
-      "community_name": "@neondatabase/serverless",
+      "community": 0,
+      "community_name": "main.jsx",
       "norm_label": "campos_emitente"
     },
     {
@@ -6049,8 +6115,8 @@
       "source_location": "L38",
       "_origin": "ast",
       "id": "lib_nfse_setup_check_campos_tomador",
-      "community": 40,
-      "community_name": "@neondatabase/serverless",
+      "community": 0,
+      "community_name": "main.jsx",
       "norm_label": "campos_tomador"
     },
     {
@@ -6060,8 +6126,8 @@
       "source_location": "L47",
       "_origin": "ast",
       "id": "lib_nfse_setup_check_vazio",
-      "community": 40,
-      "community_name": "@neondatabase/serverless",
+      "community": 0,
+      "community_name": "main.jsx",
       "norm_label": "vazio()"
     },
     {
@@ -6071,8 +6137,8 @@
       "source_location": "L50",
       "_origin": "ast",
       "id": "lib_nfse_setup_check_faltantes",
-      "community": 40,
-      "community_name": "@neondatabase/serverless",
+      "community": 0,
+      "community_name": "main.jsx",
       "norm_label": "faltantes()"
     },
     {
@@ -6170,8 +6236,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "lib_nfse_signer",
-      "community": 74,
-      "community_name": "victor-recorte.js",
+      "community": 29,
+      "community_name": "react-dom",
       "norm_label": "nfse-signer.js"
     },
     {
@@ -6181,8 +6247,8 @@
       "source_location": "L27",
       "_origin": "ast",
       "id": "lib_nfse_signer_extrairchaves",
-      "community": 74,
-      "community_name": "victor-recorte.js",
+      "community": 29,
+      "community_name": "react-dom",
       "norm_label": "extrairchaves()"
     },
     {
@@ -6192,8 +6258,8 @@
       "source_location": "L59",
       "_origin": "ast",
       "id": "lib_nfse_signer_nfsesigner",
-      "community": 74,
-      "community_name": "victor-recorte.js",
+      "community": 29,
+      "community_name": "react-dom",
       "norm_label": "nfsesigner"
     },
     {
@@ -6203,8 +6269,8 @@
       "source_location": "L60",
       "_origin": "ast",
       "id": "lib_nfse_signer_nfsesigner_constructor",
-      "community": 74,
-      "community_name": "victor-recorte.js",
+      "community": 29,
+      "community_name": "react-dom",
       "norm_label": ".constructor()"
     },
     {
@@ -6214,8 +6280,8 @@
       "source_location": "L75",
       "_origin": "ast",
       "id": "lib_nfse_signer_nfsesigner_assinarxml",
-      "community": 74,
-      "community_name": "victor-recorte.js",
+      "community": 29,
+      "community_name": "react-dom",
       "norm_label": ".assinarxml()"
     },
     {
@@ -6368,8 +6434,8 @@
       "source_location": "L32",
       "_origin": "ast",
       "id": "lib_nfse_substituir_test_base",
-      "community": 7,
-      "community_name": "Financial.jsx",
+      "community": 58,
+      "community_name": "react",
       "norm_label": "base()"
     },
     {
@@ -6478,8 +6544,8 @@
       "source_location": "L62",
       "_origin": "ast",
       "id": "lib_nfse_xml_builder_dataiso",
-      "community": 40,
-      "community_name": "@neondatabase/serverless",
+      "community": 0,
+      "community_name": "main.jsx",
       "norm_label": "dataiso()"
     },
     {
@@ -6676,8 +6742,8 @@
       "source_location": "L27",
       "_origin": "ast",
       "id": "lib_nfse_xml_cancellation_builder_motivoporcodigo",
-      "community": 65,
-      "community_name": "nfse-emit.js",
+      "community": 0,
+      "community_name": "main.jsx",
       "norm_label": "motivoporcodigo()"
     },
     {
@@ -7116,8 +7182,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "lib_time_entry_calc",
-      "community": 11,
-      "community_name": "taxCalc.js",
+      "community": 31,
+      "community_name": "8. Workflow de desenvolvimento",
       "norm_label": "time-entry-calc.js"
     },
     {
@@ -7127,8 +7193,8 @@
       "source_location": "L10",
       "_origin": "ast",
       "id": "lib_time_entry_calc_splitpct",
-      "community": 11,
-      "community_name": "taxCalc.js",
+      "community": 31,
+      "community_name": "8. Workflow de desenvolvimento",
       "norm_label": "splitpct()"
     },
     {
@@ -7138,8 +7204,8 @@
       "source_location": "L19",
       "_origin": "ast",
       "id": "lib_time_entry_calc_calcular",
-      "community": 11,
-      "community_name": "taxCalc.js",
+      "community": 31,
+      "community_name": "8. Workflow de desenvolvimento",
       "norm_label": "calcular()"
     },
     {
@@ -7204,8 +7270,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "lib_users_table",
-      "community": 24,
-      "community_name": "Financial",
+      "community": 9,
+      "community_name": "payable-payments.js",
       "norm_label": "users-table.js"
     },
     {
@@ -7215,8 +7281,8 @@
       "source_location": "L5",
       "_origin": "ast",
       "id": "lib_users_table_ensureuserstable",
-      "community": 24,
-      "community_name": "Financial",
+      "community": 9,
+      "community_name": "payable-payments.js",
       "norm_label": "ensureuserstable()"
     },
     {
@@ -7457,8 +7523,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "lib_victor_momentos",
-      "community": 4,
-      "community_name": "6. Regras de neg\u00f3cio financeiro",
+      "community": 67,
+      "community_name": "Clientes.jsx",
       "norm_label": "victor-momentos.js"
     },
     {
@@ -7468,8 +7534,8 @@
       "source_location": "L38",
       "_origin": "ast",
       "id": "lib_victor_momentos_num",
-      "community": 4,
-      "community_name": "6. Regras de neg\u00f3cio financeiro",
+      "community": 67,
+      "community_name": "Clientes.jsx",
       "norm_label": "num()"
     },
     {
@@ -7479,8 +7545,8 @@
       "source_location": "L47",
       "_origin": "ast",
       "id": "lib_victor_momentos_comgrossup",
-      "community": 4,
-      "community_name": "6. Regras de neg\u00f3cio financeiro",
+      "community": 67,
+      "community_name": "Clientes.jsx",
       "norm_label": "comgrossup()"
     },
     {
@@ -7490,8 +7556,8 @@
       "source_location": "L83",
       "_origin": "ast",
       "id": "lib_victor_momentos_buscarfaturamentoprevisto",
-      "community": 4,
-      "community_name": "6. Regras de neg\u00f3cio financeiro",
+      "community": 67,
+      "community_name": "Clientes.jsx",
       "norm_label": "buscarfaturamentoprevisto()"
     },
     {
@@ -7501,8 +7567,8 @@
       "source_location": "L198",
       "_origin": "ast",
       "id": "lib_victor_momentos_momentoprevio",
-      "community": 4,
-      "community_name": "6. Regras de neg\u00f3cio financeiro",
+      "community": 67,
+      "community_name": "Clientes.jsx",
       "norm_label": "momentoprevio()"
     },
     {
@@ -7721,8 +7787,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "lib_victor_recorte",
-      "community": 4,
-      "community_name": "6. Regras de neg\u00f3cio financeiro",
+      "community": 67,
+      "community_name": "Clientes.jsx",
       "norm_label": "victor-recorte.js"
     },
     {
@@ -7732,8 +7798,8 @@
       "source_location": "L33",
       "_origin": "ast",
       "id": "lib_victor_recorte_carregarrecorte",
-      "community": 4,
-      "community_name": "6. Regras de neg\u00f3cio financeiro",
+      "community": 67,
+      "community_name": "Clientes.jsx",
       "norm_label": "carregarrecorte()"
     },
     {
@@ -8062,8 +8128,8 @@
       "source_location": "L16",
       "_origin": "ast",
       "id": "package_dependencies_dotenv",
-      "community": 20,
-      "community_name": "dependencies",
+      "community": 62,
+      "community_name": "Dashboard.jsx",
       "norm_label": "dotenv"
     },
     {
@@ -8073,8 +8139,8 @@
       "source_location": "L16",
       "_origin": "ast",
       "id": "dotenv",
-      "community": 20,
-      "community_name": "dependencies",
+      "community": 62,
+      "community_name": "Dashboard.jsx",
       "norm_label": "dotenv"
     },
     {
@@ -8106,8 +8172,8 @@
       "source_location": "L18",
       "_origin": "ast",
       "id": "package_dependencies_imap_simple",
-      "community": 84,
-      "community_name": "imap-simple",
+      "community": 20,
+      "community_name": "dependencies",
       "norm_label": "imap-simple"
     },
     {
@@ -8117,8 +8183,8 @@
       "source_location": "L18",
       "_origin": "ast",
       "id": "imap_simple",
-      "community": 84,
-      "community_name": "imap-simple",
+      "community": 20,
+      "community_name": "dependencies",
       "norm_label": "imap-simple"
     },
     {
@@ -8540,6 +8606,61 @@
       "norm_label": "app()"
     },
     {
+      "label": "BillingBadge.jsx",
+      "file_type": "code",
+      "source_file": "src/components/BillingBadge.jsx",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "src_components_billingbadge",
+      "community": 52,
+      "community_name": "FiscalObligations.jsx",
+      "norm_label": "billingbadge.jsx"
+    },
+    {
+      "label": "ESTILO",
+      "file_type": "code",
+      "source_file": "src/components/BillingBadge.jsx",
+      "source_location": "L8",
+      "_origin": "ast",
+      "id": "src_components_billingbadge_estilo",
+      "community": 52,
+      "community_name": "FiscalObligations.jsx",
+      "norm_label": "estilo"
+    },
+    {
+      "label": "dataHoraBR()",
+      "file_type": "code",
+      "source_file": "src/components/BillingBadge.jsx",
+      "source_location": "L17",
+      "_origin": "ast",
+      "id": "src_components_billingbadge_datahorabr",
+      "community": 52,
+      "community_name": "FiscalObligations.jsx",
+      "norm_label": "datahorabr()"
+    },
+    {
+      "label": "descreverFaturamento()",
+      "file_type": "code",
+      "source_file": "src/components/BillingBadge.jsx",
+      "source_location": "L25",
+      "_origin": "ast",
+      "id": "src_components_billingbadge_descreverfaturamento",
+      "community": 52,
+      "community_name": "FiscalObligations.jsx",
+      "norm_label": "descreverfaturamento()"
+    },
+    {
+      "label": "BillingBadge()",
+      "file_type": "code",
+      "source_file": "src/components/BillingBadge.jsx",
+      "source_location": "L61",
+      "_origin": "ast",
+      "id": "src_components_billingbadge_billingbadge",
+      "community": 52,
+      "community_name": "FiscalObligations.jsx",
+      "norm_label": "billingbadge()"
+    },
+    {
       "label": "CopyButton.jsx",
       "file_type": "code",
       "source_file": "src/components/CopyButton.jsx",
@@ -8576,7 +8697,7 @@
       "label": "DIAS_SEMANA",
       "file_type": "code",
       "source_file": "src/components/HorasCalendar.jsx",
-      "source_location": "L18",
+      "source_location": "L19",
       "_origin": "ast",
       "id": "src_components_horascalendar_dias_semana",
       "community": 26,
@@ -8587,7 +8708,7 @@
       "label": "DIAS_EXTENSO",
       "file_type": "code",
       "source_file": "src/components/HorasCalendar.jsx",
-      "source_location": "L19",
+      "source_location": "L20",
       "_origin": "ast",
       "id": "src_components_horascalendar_dias_extenso",
       "community": 26,
@@ -8598,7 +8719,7 @@
       "label": "PALETA",
       "file_type": "code",
       "source_file": "src/components/HorasCalendar.jsx",
-      "source_location": "L24",
+      "source_location": "L25",
       "_origin": "ast",
       "id": "src_components_horascalendar_paleta",
       "community": 26,
@@ -8609,7 +8730,7 @@
       "label": "corDoCliente()",
       "file_type": "code",
       "source_file": "src/components/HorasCalendar.jsx",
-      "source_location": "L35",
+      "source_location": "L36",
       "_origin": "ast",
       "id": "src_components_horascalendar_cordocliente",
       "community": 26,
@@ -8620,7 +8741,7 @@
       "label": "LISTRADO_CHIP",
       "file_type": "code",
       "source_file": "src/components/HorasCalendar.jsx",
-      "source_location": "L45",
+      "source_location": "L46",
       "_origin": "ast",
       "id": "src_components_horascalendar_listrado_chip",
       "community": 26,
@@ -8631,7 +8752,7 @@
       "label": "LISTRADO_CELULA",
       "file_type": "code",
       "source_file": "src/components/HorasCalendar.jsx",
-      "source_location": "L46",
+      "source_location": "L47",
       "_origin": "ast",
       "id": "src_components_horascalendar_listrado_celula",
       "community": 26,
@@ -8642,7 +8763,7 @@
       "label": "hhmm()",
       "file_type": "code",
       "source_file": "src/components/HorasCalendar.jsx",
-      "source_location": "L48",
+      "source_location": "L49",
       "_origin": "ast",
       "id": "src_components_horascalendar_hhmm",
       "community": 26,
@@ -8653,7 +8774,7 @@
       "label": "p2()",
       "file_type": "code",
       "source_file": "src/components/HorasCalendar.jsx",
-      "source_location": "L53",
+      "source_location": "L54",
       "_origin": "ast",
       "id": "src_components_horascalendar_p2",
       "community": 26,
@@ -8664,7 +8785,7 @@
       "label": "chave()",
       "file_type": "code",
       "source_file": "src/components/HorasCalendar.jsx",
-      "source_location": "L54",
+      "source_location": "L55",
       "_origin": "ast",
       "id": "src_components_horascalendar_chave",
       "community": 26,
@@ -8675,7 +8796,7 @@
       "label": "rotuloDia()",
       "file_type": "code",
       "source_file": "src/components/HorasCalendar.jsx",
-      "source_location": "L57",
+      "source_location": "L58",
       "_origin": "ast",
       "id": "src_components_horascalendar_rotulodia",
       "community": 26,
@@ -8686,7 +8807,7 @@
       "label": "agrupar()",
       "file_type": "code",
       "source_file": "src/components/HorasCalendar.jsx",
-      "source_location": "L63",
+      "source_location": "L64",
       "_origin": "ast",
       "id": "src_components_horascalendar_agrupar",
       "community": 26,
@@ -8697,7 +8818,7 @@
       "label": "totalHoras()",
       "file_type": "code",
       "source_file": "src/components/HorasCalendar.jsx",
-      "source_location": "L76",
+      "source_location": "L77",
       "_origin": "ast",
       "id": "src_components_horascalendar_totalhoras",
       "community": 26,
@@ -8708,7 +8829,7 @@
       "label": "totalBruto()",
       "file_type": "code",
       "source_file": "src/components/HorasCalendar.jsx",
-      "source_location": "L77",
+      "source_location": "L78",
       "_origin": "ast",
       "id": "src_components_horascalendar_totalbruto",
       "community": 26,
@@ -8719,7 +8840,7 @@
       "label": "useIsMobile()",
       "file_type": "code",
       "source_file": "src/components/HorasCalendar.jsx",
-      "source_location": "L79",
+      "source_location": "L80",
       "_origin": "ast",
       "id": "src_components_horascalendar_useismobile",
       "community": 26,
@@ -8730,7 +8851,7 @@
       "label": "MarcaSemDescricao()",
       "file_type": "code",
       "source_file": "src/components/HorasCalendar.jsx",
-      "source_location": "L91",
+      "source_location": "L92",
       "_origin": "ast",
       "id": "src_components_horascalendar_marcasemdescricao",
       "community": 26,
@@ -8741,7 +8862,7 @@
       "label": "Chip()",
       "file_type": "code",
       "source_file": "src/components/HorasCalendar.jsx",
-      "source_location": "L95",
+      "source_location": "L96",
       "_origin": "ast",
       "id": "src_components_horascalendar_chip",
       "community": 26,
@@ -8752,7 +8873,7 @@
       "label": "HorasCalendar()",
       "file_type": "code",
       "source_file": "src/components/HorasCalendar.jsx",
-      "source_location": "L119",
+      "source_location": "L125",
       "_origin": "ast",
       "id": "src_components_horascalendar_horascalendar",
       "community": 26,
@@ -8766,8 +8887,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_components_layout",
-      "community": 0,
-      "community_name": "main.jsx",
+      "community": 28,
+      "community_name": "node-forge",
       "norm_label": "layout.jsx"
     },
     {
@@ -8777,8 +8898,8 @@
       "source_location": "L7",
       "_origin": "ast",
       "id": "src_components_layout_companies",
-      "community": 0,
-      "community_name": "main.jsx",
+      "community": 28,
+      "community_name": "node-forge",
       "norm_label": "companies"
     },
     {
@@ -8788,8 +8909,8 @@
       "source_location": "L12",
       "_origin": "ast",
       "id": "src_components_layout_navclass",
-      "community": 0,
-      "community_name": "main.jsx",
+      "community": 28,
+      "community_name": "node-forge",
       "norm_label": "navclass()"
     },
     {
@@ -8799,8 +8920,8 @@
       "source_location": "L17",
       "_origin": "ast",
       "id": "src_components_layout_layout",
-      "community": 0,
-      "community_name": "main.jsx",
+      "community": 28,
+      "community_name": "node-forge",
       "norm_label": "layout()"
     },
     {
@@ -8964,8 +9085,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_components_memoriacalculo",
-      "community": 52,
-      "community_name": "FiscalObligations.jsx",
+      "community": 7,
+      "community_name": "Financial.jsx",
       "norm_label": "memoriacalculo.jsx"
     },
     {
@@ -8975,8 +9096,8 @@
       "source_location": "L13",
       "_origin": "ast",
       "id": "src_components_memoriacalculo_fmt",
-      "community": 52,
-      "community_name": "FiscalObligations.jsx",
+      "community": 7,
+      "community_name": "Financial.jsx",
       "norm_label": "fmt()"
     },
     {
@@ -8986,8 +9107,8 @@
       "source_location": "L18",
       "_origin": "ast",
       "id": "src_components_memoriacalculo_passo",
-      "community": 52,
-      "community_name": "FiscalObligations.jsx",
+      "community": 7,
+      "community_name": "Financial.jsx",
       "norm_label": "passo()"
     },
     {
@@ -8997,8 +9118,8 @@
       "source_location": "L49",
       "_origin": "ast",
       "id": "src_components_memoriacalculo_memoriacalculo",
-      "community": 52,
-      "community_name": "FiscalObligations.jsx",
+      "community": 7,
+      "community_name": "Financial.jsx",
       "norm_label": "memoriacalculo()"
     },
     {
@@ -9074,7 +9195,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_components_nfseemitirmodal",
-      "community": 60,
+      "community": 58,
       "community_name": "react",
       "norm_label": "nfseemitirmodal.jsx"
     },
@@ -9085,7 +9206,7 @@
       "source_location": "L18",
       "_origin": "ast",
       "id": "src_components_nfseemitirmodal_brl",
-      "community": 60,
+      "community": 58,
       "community_name": "react",
       "norm_label": "brl()"
     },
@@ -9096,7 +9217,7 @@
       "source_location": "L23",
       "_origin": "ast",
       "id": "src_components_nfseemitirmodal_nfseemitirmodal",
-      "community": 60,
+      "community": 58,
       "community_name": "react",
       "norm_label": "nfseemitirmodal()"
     },
@@ -9261,8 +9382,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_hooks_usenotifications",
-      "community": 0,
-      "community_name": "main.jsx",
+      "community": 28,
+      "community_name": "node-forge",
       "norm_label": "usenotifications.js"
     },
     {
@@ -9272,8 +9393,8 @@
       "source_location": "L3",
       "_origin": "ast",
       "id": "src_hooks_usenotifications_usenotifications",
-      "community": 0,
-      "community_name": "main.jsx",
+      "community": 28,
+      "community_name": "node-forge",
       "norm_label": "usenotifications()"
     },
     {
@@ -9349,8 +9470,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_lib_dateutils",
-      "community": 58,
-      "community_name": "react",
+      "community": 24,
+      "community_name": "Financial",
       "norm_label": "dateutils.js"
     },
     {
@@ -9360,8 +9481,8 @@
       "source_location": "L9",
       "_origin": "ast",
       "id": "src_lib_dateutils_todaybr",
-      "community": 58,
-      "community_name": "react",
+      "community": 24,
+      "community_name": "Financial",
       "norm_label": "todaybr()"
     },
     {
@@ -9371,8 +9492,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_lib_fiscallabels",
-      "community": 52,
-      "community_name": "FiscalObligations.jsx",
+      "community": 7,
+      "community_name": "Financial.jsx",
       "norm_label": "fiscallabels.js"
     },
     {
@@ -9382,8 +9503,8 @@
       "source_location": "L9",
       "_origin": "ast",
       "id": "src_lib_fiscallabels_kind_label",
-      "community": 52,
-      "community_name": "FiscalObligations.jsx",
+      "community": 7,
+      "community_name": "Financial.jsx",
       "norm_label": "kind_label"
     },
     {
@@ -9393,8 +9514,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_lib_horasconflito",
-      "community": 72,
-      "community_name": "payment-source-tracker.js",
+      "community": 24,
+      "community_name": "Financial",
       "norm_label": "horasconflito.js"
     },
     {
@@ -9404,8 +9525,8 @@
       "source_location": "L6",
       "_origin": "ast",
       "id": "src_lib_horasconflito_minutos",
-      "community": 72,
-      "community_name": "payment-source-tracker.js",
+      "community": 24,
+      "community_name": "Financial",
       "norm_label": "minutos()"
     },
     {
@@ -9415,8 +9536,8 @@
       "source_location": "L13",
       "_origin": "ast",
       "id": "src_lib_horasconflito_segmentos",
-      "community": 72,
-      "community_name": "payment-source-tracker.js",
+      "community": 24,
+      "community_name": "Financial",
       "norm_label": "segmentos()"
     },
     {
@@ -9426,8 +9547,8 @@
       "source_location": "L26",
       "_origin": "ast",
       "id": "src_lib_horasconflito_sobrepoe",
-      "community": 72,
-      "community_name": "payment-source-tracker.js",
+      "community": 24,
+      "community_name": "Financial",
       "norm_label": "sobrepoe()"
     },
     {
@@ -9437,8 +9558,8 @@
       "source_location": "L32",
       "_origin": "ast",
       "id": "src_lib_horasconflito_faixahorario",
-      "community": 26,
-      "community_name": "scripts",
+      "community": 24,
+      "community_name": "Financial",
       "norm_label": "faixahorario()"
     },
     {
@@ -9448,8 +9569,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_lib_semdescricao",
-      "community": 58,
-      "community_name": "react",
+      "community": 26,
+      "community_name": "scripts",
       "norm_label": "semdescricao.js"
     },
     {
@@ -9459,8 +9580,8 @@
       "source_location": "L3",
       "_origin": "ast",
       "id": "src_lib_semdescricao_semdescricao",
-      "community": 58,
-      "community_name": "react",
+      "community": 26,
+      "community_name": "scripts",
       "norm_label": "semdescricao()"
     },
     {
@@ -9514,8 +9635,8 @@
       "source_location": "L12",
       "_origin": "ast",
       "id": "src_lib_session_getuser",
-      "community": 0,
-      "community_name": "main.jsx",
+      "community": 28,
+      "community_name": "node-forge",
       "norm_label": "getuser()"
     },
     {
@@ -9536,8 +9657,8 @@
       "source_location": "L25",
       "_origin": "ast",
       "id": "src_lib_session_ismaster",
-      "community": 0,
-      "community_name": "main.jsx",
+      "community": 28,
+      "community_name": "node-forge",
       "norm_label": "ismaster()"
     },
     {
@@ -9569,8 +9690,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_lib_theme",
-      "community": 0,
-      "community_name": "main.jsx",
+      "community": 28,
+      "community_name": "node-forge",
       "norm_label": "theme.js"
     },
     {
@@ -9580,8 +9701,8 @@
       "source_location": "L3",
       "_origin": "ast",
       "id": "src_lib_theme_temaatual",
-      "community": 0,
-      "community_name": "main.jsx",
+      "community": 28,
+      "community_name": "node-forge",
       "norm_label": "temaatual()"
     },
     {
@@ -9591,8 +9712,8 @@
       "source_location": "L7",
       "_origin": "ast",
       "id": "src_lib_theme_aplicartema",
-      "community": 0,
-      "community_name": "main.jsx",
+      "community": 28,
+      "community_name": "node-forge",
       "norm_label": "aplicartema()"
     },
     {
@@ -9602,8 +9723,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_lib_usecnpjconsulta",
-      "community": 66,
-      "community_name": "Contracts.jsx",
+      "community": 28,
+      "community_name": "node-forge",
       "norm_label": "usecnpjconsulta.js"
     },
     {
@@ -9613,8 +9734,8 @@
       "source_location": "L14",
       "_origin": "ast",
       "id": "src_lib_usecnpjconsulta_usecnpjconsulta",
-      "community": 66,
-      "community_name": "Contracts.jsx",
+      "community": 28,
+      "community_name": "node-forge",
       "norm_label": "usecnpjconsulta()"
     },
     {
@@ -9624,8 +9745,8 @@
       "source_location": "L60",
       "_origin": "ast",
       "id": "src_lib_usecnpjconsulta_aplicardados",
-      "community": 66,
-      "community_name": "Contracts.jsx",
+      "community": 28,
+      "community_name": "node-forge",
       "norm_label": "aplicardados()"
     },
     {
@@ -9723,8 +9844,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_pages_clientes",
-      "community": 66,
-      "community_name": "Contracts.jsx",
+      "community": 28,
+      "community_name": "node-forge",
       "norm_label": "clientes.jsx"
     },
     {
@@ -9734,8 +9855,8 @@
       "source_location": "L4",
       "_origin": "ast",
       "id": "src_pages_clientes_companies",
-      "community": 66,
-      "community_name": "Contracts.jsx",
+      "community": 28,
+      "community_name": "node-forge",
       "norm_label": "companies"
     },
     {
@@ -9745,8 +9866,8 @@
       "source_location": "L10",
       "_origin": "ast",
       "id": "src_pages_clientes_campos_fiscais",
-      "community": 66,
-      "community_name": "Contracts.jsx",
+      "community": 28,
+      "community_name": "node-forge",
       "norm_label": "campos_fiscais"
     },
     {
@@ -9756,8 +9877,8 @@
       "source_location": "L25",
       "_origin": "ast",
       "id": "src_pages_clientes_de_para_cnpj",
-      "community": 66,
-      "community_name": "Contracts.jsx",
+      "community": 28,
+      "community_name": "node-forge",
       "norm_label": "de_para_cnpj"
     },
     {
@@ -9767,8 +9888,8 @@
       "source_location": "L31",
       "_origin": "ast",
       "id": "src_pages_clientes_emptyform",
-      "community": 66,
-      "community_name": "Contracts.jsx",
+      "community": 28,
+      "community_name": "node-forge",
       "norm_label": "emptyform"
     },
     {
@@ -9778,8 +9899,8 @@
       "source_location": "L36",
       "_origin": "ast",
       "id": "src_pages_clientes_clientes",
-      "community": 66,
-      "community_name": "Contracts.jsx",
+      "community": 28,
+      "community_name": "node-forge",
       "norm_label": "clientes()"
     },
     {
@@ -9789,8 +9910,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_pages_configuracao_nfseemittersettings",
-      "community": 66,
-      "community_name": "Contracts.jsx",
+      "community": 28,
+      "community_name": "node-forge",
       "norm_label": "nfseemittersettings.jsx"
     },
     {
@@ -9800,8 +9921,8 @@
       "source_location": "L7",
       "_origin": "ast",
       "id": "src_pages_configuracao_nfseemittersettings_de_para_cnpj",
-      "community": 66,
-      "community_name": "Contracts.jsx",
+      "community": 28,
+      "community_name": "node-forge",
       "norm_label": "de_para_cnpj"
     },
     {
@@ -9811,8 +9932,8 @@
       "source_location": "L32",
       "_origin": "ast",
       "id": "src_pages_configuracao_nfseemittersettings_campos_texto",
-      "community": 66,
-      "community_name": "Contracts.jsx",
+      "community": 28,
+      "community_name": "node-forge",
       "norm_label": "campos_texto"
     },
     {
@@ -9822,8 +9943,8 @@
       "source_location": "L54",
       "_origin": "ast",
       "id": "src_pages_configuracao_nfseemittersettings_vazioparacampo",
-      "community": 66,
-      "community_name": "Contracts.jsx",
+      "community": 28,
+      "community_name": "node-forge",
       "norm_label": "vazioparacampo"
     },
     {
@@ -9833,8 +9954,8 @@
       "source_location": "L66",
       "_origin": "ast",
       "id": "src_pages_configuracao_nfseemittersettings_opcoes_leiaute",
-      "community": 66,
-      "community_name": "Contracts.jsx",
+      "community": 28,
+      "community_name": "node-forge",
       "norm_label": "opcoes_leiaute"
     },
     {
@@ -9844,8 +9965,8 @@
       "source_location": "L73",
       "_origin": "ast",
       "id": "src_pages_configuracao_nfseemittersettings_nfseemittersettings",
-      "community": 66,
-      "community_name": "Contracts.jsx",
+      "community": 28,
+      "community_name": "node-forge",
       "norm_label": "nfseemittersettings()"
     },
     {
@@ -9855,8 +9976,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_pages_configuracao_nfsesettings",
-      "community": 69,
-      "community_name": "EmailRules.jsx",
+      "community": 28,
+      "community_name": "node-forge",
       "norm_label": "nfsesettings.jsx"
     },
     {
@@ -9866,8 +9987,8 @@
       "source_location": "L21",
       "_origin": "ast",
       "id": "src_pages_configuracao_nfsesettings_bufferparabase64",
-      "community": 69,
-      "community_name": "EmailRules.jsx",
+      "community": 28,
+      "community_name": "node-forge",
       "norm_label": "bufferparabase64()"
     },
     {
@@ -9877,8 +9998,8 @@
       "source_location": "L31",
       "_origin": "ast",
       "id": "src_pages_configuracao_nfsesettings_databr",
-      "community": 69,
-      "community_name": "EmailRules.jsx",
+      "community": 28,
+      "community_name": "node-forge",
       "norm_label": "databr()"
     },
     {
@@ -9888,8 +10009,8 @@
       "source_location": "L33",
       "_origin": "ast",
       "id": "src_pages_configuracao_nfsesettings_selo",
-      "community": 69,
-      "community_name": "EmailRules.jsx",
+      "community": 28,
+      "community_name": "node-forge",
       "norm_label": "selo()"
     },
     {
@@ -9899,8 +10020,8 @@
       "source_location": "L51",
       "_origin": "ast",
       "id": "src_pages_configuracao_nfsesettings_nfsesettings",
-      "community": 69,
-      "community_name": "EmailRules.jsx",
+      "community": 28,
+      "community_name": "node-forge",
       "norm_label": "nfsesettings()"
     },
     {
@@ -9965,8 +10086,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_pages_dashboard",
-      "community": 62,
-      "community_name": "Dashboard.jsx",
+      "community": 28,
+      "community_name": "node-forge",
       "norm_label": "dashboard.jsx"
     },
     {
@@ -9976,8 +10097,8 @@
       "source_location": "L4",
       "_origin": "ast",
       "id": "src_pages_dashboard_companies",
-      "community": 62,
-      "community_name": "Dashboard.jsx",
+      "community": 28,
+      "community_name": "node-forge",
       "norm_label": "companies"
     },
     {
@@ -9987,8 +10108,8 @@
       "source_location": "L8",
       "_origin": "ast",
       "id": "src_pages_dashboard_abertas",
-      "community": 62,
-      "community_name": "Dashboard.jsx",
+      "community": 28,
+      "community_name": "node-forge",
       "norm_label": "abertas"
     },
     {
@@ -9998,8 +10119,8 @@
       "source_location": "L9",
       "_origin": "ast",
       "id": "src_pages_dashboard_months",
-      "community": 62,
-      "community_name": "Dashboard.jsx",
+      "community": 28,
+      "community_name": "node-forge",
       "norm_label": "months"
     },
     {
@@ -10009,8 +10130,8 @@
       "source_location": "L11",
       "_origin": "ast",
       "id": "src_pages_dashboard_decimaltohhmm",
-      "community": 62,
-      "community_name": "Dashboard.jsx",
+      "community": 28,
+      "community_name": "node-forge",
       "norm_label": "decimaltohhmm()"
     },
     {
@@ -10020,8 +10141,8 @@
       "source_location": "L19",
       "_origin": "ast",
       "id": "src_pages_dashboard_fmt",
-      "community": 62,
-      "community_name": "Dashboard.jsx",
+      "community": 28,
+      "community_name": "node-forge",
       "norm_label": "fmt()"
     },
     {
@@ -10031,8 +10152,8 @@
       "source_location": "L21",
       "_origin": "ast",
       "id": "src_pages_dashboard_dashboard",
-      "community": 62,
-      "community_name": "Dashboard.jsx",
+      "community": 28,
+      "community_name": "node-forge",
       "norm_label": "dashboard()"
     },
     {
@@ -10042,8 +10163,8 @@
       "source_location": "L170",
       "_origin": "ast",
       "id": "src_pages_dashboard_financeblock",
-      "community": 62,
-      "community_name": "Dashboard.jsx",
+      "community": 28,
+      "community_name": "node-forge",
       "norm_label": "financeblock()"
     },
     {
@@ -10053,8 +10174,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_pages_demands",
-      "community": 79,
-      "community_name": "Demands.jsx",
+      "community": 28,
+      "community_name": "node-forge",
       "norm_label": "demands.jsx"
     },
     {
@@ -10064,8 +10185,8 @@
       "source_location": "L4",
       "_origin": "ast",
       "id": "src_pages_demands_status_options",
-      "community": 79,
-      "community_name": "Demands.jsx",
+      "community": 28,
+      "community_name": "node-forge",
       "norm_label": "status_options"
     },
     {
@@ -10075,8 +10196,8 @@
       "source_location": "L6",
       "_origin": "ast",
       "id": "src_pages_demands_status_colors",
-      "community": 79,
-      "community_name": "Demands.jsx",
+      "community": 28,
+      "community_name": "node-forge",
       "norm_label": "status_colors"
     },
     {
@@ -10086,8 +10207,8 @@
       "source_location": "L15",
       "_origin": "ast",
       "id": "src_pages_demands_demands",
-      "community": 79,
-      "community_name": "Demands.jsx",
+      "community": 28,
+      "community_name": "node-forge",
       "norm_label": "demands()"
     },
     {
@@ -10218,8 +10339,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_pages_faturamento_nfseoperacoes",
-      "community": 55,
-      "community_name": "dotenv",
+      "community": 28,
+      "community_name": "node-forge",
       "norm_label": "nfseoperacoes.jsx"
     },
     {
@@ -10229,8 +10350,8 @@
       "source_location": "L17",
       "_origin": "ast",
       "id": "src_pages_faturamento_nfseoperacoes_icones",
-      "community": 55,
-      "community_name": "dotenv",
+      "community": 28,
+      "community_name": "node-forge",
       "norm_label": "icones"
     },
     {
@@ -10240,8 +10361,8 @@
       "source_location": "L21",
       "_origin": "ast",
       "id": "src_pages_faturamento_nfseoperacoes_badges",
-      "community": 55,
-      "community_name": "dotenv",
+      "community": 28,
+      "community_name": "node-forge",
       "norm_label": "badges"
     },
     {
@@ -10251,8 +10372,8 @@
       "source_location": "L30",
       "_origin": "ast",
       "id": "src_pages_faturamento_nfseoperacoes_tipos",
-      "community": 55,
-      "community_name": "dotenv",
+      "community": 28,
+      "community_name": "node-forge",
       "norm_label": "tipos"
     },
     {
@@ -10262,8 +10383,8 @@
       "source_location": "L39",
       "_origin": "ast",
       "id": "src_pages_faturamento_nfseoperacoes_status",
-      "community": 55,
-      "community_name": "dotenv",
+      "community": 28,
+      "community_name": "node-forge",
       "norm_label": "status"
     },
     {
@@ -10273,8 +10394,8 @@
       "source_location": "L46",
       "_origin": "ast",
       "id": "src_pages_faturamento_nfseoperacoes_datahora",
-      "community": 55,
-      "community_name": "dotenv",
+      "community": 28,
+      "community_name": "node-forge",
       "norm_label": "datahora()"
     },
     {
@@ -10284,8 +10405,8 @@
       "source_location": "L52",
       "_origin": "ast",
       "id": "src_pages_faturamento_nfseoperacoes_kb",
-      "community": 55,
-      "community_name": "dotenv",
+      "community": 28,
+      "community_name": "node-forge",
       "norm_label": "kb()"
     },
     {
@@ -10295,8 +10416,8 @@
       "source_location": "L54",
       "_origin": "ast",
       "id": "src_pages_faturamento_nfseoperacoes_nfseoperacoes",
-      "community": 55,
-      "community_name": "dotenv",
+      "community": 28,
+      "community_name": "node-forge",
       "norm_label": "nfseoperacoes()"
     },
     {
@@ -10306,8 +10427,8 @@
       "source_location": "L425",
       "_origin": "ast",
       "id": "src_pages_faturamento_nfseoperacoes_xmlbloco",
-      "community": 55,
-      "community_name": "dotenv",
+      "community": 28,
+      "community_name": "node-forge",
       "norm_label": "xmlbloco()"
     },
     {
@@ -10801,8 +10922,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_pages_fiscalobligations",
-      "community": 52,
-      "community_name": "FiscalObligations.jsx",
+      "community": 7,
+      "community_name": "Financial.jsx",
       "norm_label": "fiscalobligations.jsx"
     },
     {
@@ -10812,8 +10933,8 @@
       "source_location": "L15",
       "_origin": "ast",
       "id": "src_pages_fiscalobligations_months",
-      "community": 52,
-      "community_name": "FiscalObligations.jsx",
+      "community": 7,
+      "community_name": "Financial.jsx",
       "norm_label": "months"
     },
     {
@@ -10823,8 +10944,8 @@
       "source_location": "L19",
       "_origin": "ast",
       "id": "src_pages_fiscalobligations_kind_icon",
-      "community": 52,
-      "community_name": "FiscalObligations.jsx",
+      "community": 7,
+      "community_name": "Financial.jsx",
       "norm_label": "kind_icon"
     },
     {
@@ -10834,8 +10955,8 @@
       "source_location": "L21",
       "_origin": "ast",
       "id": "src_pages_fiscalobligations_status_style",
-      "community": 52,
-      "community_name": "FiscalObligations.jsx",
+      "community": 7,
+      "community_name": "Financial.jsx",
       "norm_label": "status_style"
     },
     {
@@ -10845,8 +10966,8 @@
       "source_location": "L28",
       "_origin": "ast",
       "id": "src_pages_fiscalobligations_fmt",
-      "community": 52,
-      "community_name": "FiscalObligations.jsx",
+      "community": 7,
+      "community_name": "Financial.jsx",
       "norm_label": "fmt()"
     },
     {
@@ -10856,8 +10977,8 @@
       "source_location": "L29",
       "_origin": "ast",
       "id": "src_pages_fiscalobligations_pct",
-      "community": 52,
-      "community_name": "FiscalObligations.jsx",
+      "community": 7,
+      "community_name": "Financial.jsx",
       "norm_label": "pct()"
     },
     {
@@ -10867,8 +10988,8 @@
       "source_location": "L31",
       "_origin": "ast",
       "id": "src_pages_fiscalobligations_databr",
-      "community": 52,
-      "community_name": "FiscalObligations.jsx",
+      "community": 7,
+      "community_name": "Financial.jsx",
       "norm_label": "databr()"
     },
     {
@@ -10878,8 +10999,8 @@
       "source_location": "L35",
       "_origin": "ast",
       "id": "src_pages_fiscalobligations_etapa",
-      "community": 52,
-      "community_name": "FiscalObligations.jsx",
+      "community": 7,
+      "community_name": "Financial.jsx",
       "norm_label": "etapa()"
     },
     {
@@ -10889,8 +11010,8 @@
       "source_location": "L52",
       "_origin": "ast",
       "id": "src_pages_fiscalobligations_fiscalobligations",
-      "community": 52,
-      "community_name": "FiscalObligations.jsx",
+      "community": 7,
+      "community_name": "Financial.jsx",
       "norm_label": "fiscalobligations()"
     },
     {
@@ -10900,8 +11021,8 @@
       "source_location": "L669",
       "_origin": "ast",
       "id": "src_pages_fiscalobligations_tudoquitadosemguia",
-      "community": 52,
-      "community_name": "FiscalObligations.jsx",
+      "community": 7,
+      "community_name": "Financial.jsx",
       "norm_label": "tudoquitadosemguia()"
     },
     {
@@ -10911,8 +11032,8 @@
       "source_location": "L675",
       "_origin": "ast",
       "id": "src_pages_fiscalobligations_campo",
-      "community": 52,
-      "community_name": "FiscalObligations.jsx",
+      "community": 7,
+      "community_name": "Financial.jsx",
       "norm_label": "campo()"
     },
     {
@@ -10922,8 +11043,8 @@
       "source_location": "L684",
       "_origin": "ast",
       "id": "src_pages_fiscalobligations_modal",
-      "community": 52,
-      "community_name": "FiscalObligations.jsx",
+      "community": 7,
+      "community_name": "Financial.jsx",
       "norm_label": "modal()"
     },
     {
@@ -10955,8 +11076,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_pages_settings",
-      "community": 28,
-      "community_name": "node-forge",
+      "community": 4,
+      "community_name": "6. Regras de neg\u00f3cio financeiro",
       "norm_label": "settings.jsx"
     },
     {
@@ -10966,8 +11087,8 @@
       "source_location": "L5",
       "_origin": "ast",
       "id": "src_pages_settings_regimes",
-      "community": 28,
-      "community_name": "node-forge",
+      "community": 4,
+      "community_name": "6. Regras de neg\u00f3cio financeiro",
       "norm_label": "regimes"
     },
     {
@@ -10977,8 +11098,8 @@
       "source_location": "L13",
       "_origin": "ast",
       "id": "src_pages_settings_empty",
-      "community": 28,
-      "community_name": "node-forge",
+      "community": 4,
+      "community_name": "6. Regras de neg\u00f3cio financeiro",
       "norm_label": "empty"
     },
     {
@@ -10988,8 +11109,8 @@
       "source_location": "L18",
       "_origin": "ast",
       "id": "src_pages_settings_settings",
-      "community": 28,
-      "community_name": "node-forge",
+      "community": 4,
+      "community_name": "6. Regras de neg\u00f3cio financeiro",
       "norm_label": "settings()"
     },
     {
@@ -10999,41 +11120,41 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_pages_timeentries",
-      "community": 72,
-      "community_name": "payment-source-tracker.js",
+      "community": 24,
+      "community_name": "Financial",
       "norm_label": "timeentries.jsx"
     },
     {
       "label": "BADGE_COBRANCA",
       "file_type": "code",
       "source_file": "src/pages/TimeEntries.jsx",
-      "source_location": "L12",
+      "source_location": "L14",
       "_origin": "ast",
       "id": "src_pages_timeentries_badge_cobranca",
-      "community": 72,
-      "community_name": "payment-source-tracker.js",
+      "community": 24,
+      "community_name": "Financial",
       "norm_label": "badge_cobranca"
     },
     {
       "label": "decimalToHHMM()",
       "file_type": "code",
       "source_file": "src/pages/TimeEntries.jsx",
-      "source_location": "L18",
+      "source_location": "L20",
       "_origin": "ast",
       "id": "src_pages_timeentries_decimaltohhmm",
-      "community": 72,
-      "community_name": "payment-source-tracker.js",
+      "community": 24,
+      "community_name": "Financial",
       "norm_label": "decimaltohhmm()"
     },
     {
       "label": "TimeEntries()",
       "file_type": "code",
       "source_file": "src/pages/TimeEntries.jsx",
-      "source_location": "L26",
+      "source_location": "L28",
       "_origin": "ast",
       "id": "src_pages_timeentries_timeentries",
-      "community": 72,
-      "community_name": "payment-source-tracker.js",
+      "community": 24,
+      "community_name": "Financial",
       "norm_label": "timeentries()"
     },
     {
@@ -14156,8 +14277,8 @@
       "source_location": "L48",
       "_origin": "ast",
       "id": "src_lib_apontamentoscache_buscaroutraempresa",
-      "community": 72,
-      "community_name": "payment-source-tracker.js",
+      "community": 24,
+      "community_name": "Financial",
       "norm_label": "buscaroutraempresa"
     }
   ],
@@ -25300,7 +25421,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "api/time-entries.js",
-      "source_location": "L215",
+      "source_location": "L216",
       "weight": 1.0,
       "_origin": "ast",
       "source": "api_time_entries",
@@ -25311,7 +25432,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "api/time-entries.js",
-      "source_location": "L17",
+      "source_location": "L18",
       "weight": 1.0,
       "_origin": "ast",
       "source": "api_time_entries",
@@ -25322,7 +25443,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "api/time-entries.js",
-      "source_location": "L252",
+      "source_location": "L253",
       "weight": 1.0,
       "_origin": "ast",
       "source": "api_time_entries",
@@ -25333,7 +25454,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "api/time-entries.js",
-      "source_location": "L89",
+      "source_location": "L90",
       "weight": 1.0,
       "_origin": "ast",
       "source": "api_time_entries",
@@ -25344,7 +25465,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "api/time-entries.js",
-      "source_location": "L272",
+      "source_location": "L273",
       "weight": 1.0,
       "_origin": "ast",
       "source": "api_time_entries",
@@ -25355,7 +25476,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "api/time-entries.js",
-      "source_location": "L150",
+      "source_location": "L151",
       "weight": 1.0,
       "_origin": "ast",
       "source": "api_time_entries",
@@ -25366,7 +25487,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "api/time-entries.js",
-      "source_location": "L176",
+      "source_location": "L177",
       "weight": 1.0,
       "_origin": "ast",
       "source": "api_time_entries",
@@ -25377,7 +25498,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "api/time-entries.js",
-      "source_location": "L233",
+      "source_location": "L234",
       "weight": 1.0,
       "_origin": "ast",
       "source": "api_time_entries",
@@ -25388,7 +25509,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "api/time-entries.js",
-      "source_location": "L96",
+      "source_location": "L97",
       "weight": 1.0,
       "_origin": "ast",
       "source": "api_time_entries",
@@ -25399,7 +25520,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "api/time-entries.js",
-      "source_location": "L40",
+      "source_location": "L41",
       "weight": 1.0,
       "_origin": "ast",
       "source": "api_time_entries",
@@ -25410,7 +25531,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "api/time-entries.js",
-      "source_location": "L11",
+      "source_location": "L12",
       "weight": 1.0,
       "_origin": "ast",
       "source": "api_time_entries",
@@ -25439,6 +25560,30 @@
       "_origin": "ast",
       "source": "api_time_entries",
       "target": "lib_auth_requireauth",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "api/time-entries.js",
+      "source_location": "L7",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "api_time_entries",
+      "target": "lib_billing_status",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "api/time-entries.js",
+      "source_location": "L7",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "api_time_entries",
+      "target": "lib_billing_status_statusfaturamento",
       "confidence_score": 1.0
     },
     {
@@ -25542,7 +25687,7 @@
       "context": "export",
       "confidence": "EXTRACTED",
       "source_file": "api/time-entries.js",
-      "source_location": "L9",
+      "source_location": "L10",
       "weight": 1.0,
       "_origin": "ast",
       "source": "api_time_entries",
@@ -25590,7 +25735,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "api/time-entries.js",
-      "source_location": "L19",
+      "source_location": "L20",
       "weight": 1.0,
       "_origin": "ast",
       "source": "api_time_entries_calcularhoras",
@@ -25602,7 +25747,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "api/time-entries.js",
-      "source_location": "L333",
+      "source_location": "L363",
       "weight": 1.0,
       "_origin": "ast",
       "source": "api_time_entries_handler",
@@ -25614,7 +25759,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "api/time-entries.js",
-      "source_location": "L107",
+      "source_location": "L108",
       "weight": 1.0,
       "_origin": "ast",
       "source": "api_time_entries_prepararlancamento",
@@ -25626,7 +25771,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "api/time-entries.js",
-      "source_location": "L267",
+      "source_location": "L268",
       "weight": 1.0,
       "_origin": "ast",
       "source": "api_time_entries_copiarapontamento",
@@ -25638,7 +25783,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "api/time-entries.js",
-      "source_location": "L321",
+      "source_location": "L351",
       "weight": 1.0,
       "_origin": "ast",
       "source": "api_time_entries_handler",
@@ -25650,7 +25795,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "api/time-entries.js",
-      "source_location": "L203",
+      "source_location": "L204",
       "weight": 1.0,
       "_origin": "ast",
       "source": "api_time_entries_lancaremlote",
@@ -25662,7 +25807,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "api/time-entries.js",
-      "source_location": "L243",
+      "source_location": "L244",
       "weight": 1.0,
       "_origin": "ast",
       "source": "api_time_entries_moverdata",
@@ -25675,7 +25820,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "api/time-entries.js",
-      "source_location": "L48",
+      "source_location": "L49",
       "weight": 1.0,
       "_origin": "ast",
       "source": "api_time_entries_recalculardia",
@@ -25687,7 +25832,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "api/time-entries.js",
-      "source_location": "L59",
+      "source_location": "L60",
       "weight": 1.0,
       "_origin": "ast",
       "source": "api_time_entries_recalculardia",
@@ -25699,7 +25844,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "api/time-entries.js",
-      "source_location": "L47",
+      "source_location": "L48",
       "weight": 1.0,
       "_origin": "ast",
       "source": "api_time_entries_recalculardia",
@@ -25711,7 +25856,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "api/time-entries.js",
-      "source_location": "L42",
+      "source_location": "L43",
       "weight": 1.0,
       "_origin": "ast",
       "source": "api_time_entries_recalculardia",
@@ -25723,7 +25868,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "api/time-entries.js",
-      "source_location": "L68",
+      "source_location": "L69",
       "weight": 1.0,
       "_origin": "ast",
       "source": "api_time_entries_recalculardia",
@@ -25735,7 +25880,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "api/time-entries.js",
-      "source_location": "L178",
+      "source_location": "L179",
       "weight": 1.0,
       "_origin": "ast",
       "source": "api_time_entries_lancaremlote",
@@ -25747,7 +25892,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "api/time-entries.js",
-      "source_location": "L103",
+      "source_location": "L104",
       "weight": 1.0,
       "_origin": "ast",
       "source": "api_time_entries_prepararlancamento",
@@ -25758,7 +25903,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "api/time-entries.js",
-      "source_location": "L258",
+      "source_location": "L259",
       "weight": 1.0,
       "_origin": "ast",
       "source": "api_time_entries_copiarapontamento",
@@ -25770,7 +25915,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "api/time-entries.js",
-      "source_location": "L316",
+      "source_location": "L346",
       "weight": 1.0,
       "_origin": "ast",
       "source": "api_time_entries_handler",
@@ -25782,7 +25927,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "api/time-entries.js",
-      "source_location": "L186",
+      "source_location": "L187",
       "weight": 1.0,
       "_origin": "ast",
       "source": "api_time_entries_lancaremlote",
@@ -25794,7 +25939,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "api/time-entries.js",
-      "source_location": "L133",
+      "source_location": "L134",
       "weight": 1.0,
       "_origin": "ast",
       "source": "api_time_entries_prepararlancamento",
@@ -25806,7 +25951,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "api/time-entries.js",
-      "source_location": "L114",
+      "source_location": "L115",
       "weight": 1.0,
       "_origin": "ast",
       "source": "api_time_entries_prepararlancamento",
@@ -25818,7 +25963,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "api/time-entries.js",
-      "source_location": "L131",
+      "source_location": "L132",
       "weight": 1.0,
       "_origin": "ast",
       "source": "api_time_entries_prepararlancamento",
@@ -25830,7 +25975,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "api/time-entries.js",
-      "source_location": "L266",
+      "source_location": "L267",
       "weight": 1.0,
       "_origin": "ast",
       "source": "api_time_entries_copiarapontamento",
@@ -25842,7 +25987,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "api/time-entries.js",
-      "source_location": "L319",
+      "source_location": "L349",
       "weight": 1.0,
       "_origin": "ast",
       "source": "api_time_entries_handler",
@@ -25854,7 +25999,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "api/time-entries.js",
-      "source_location": "L195",
+      "source_location": "L196",
       "weight": 1.0,
       "_origin": "ast",
       "source": "api_time_entries_lancaremlote",
@@ -25866,7 +26011,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "api/time-entries.js",
-      "source_location": "L314",
+      "source_location": "L344",
       "weight": 1.0,
       "_origin": "ast",
       "source": "api_time_entries_handler",
@@ -25879,7 +26024,7 @@
       "confidence": "INFERRED",
       "confidence_score": 0.8,
       "source_file": "api/time-entries.js",
-      "source_location": "L186",
+      "source_location": "L187",
       "weight": 1.0,
       "_origin": "ast",
       "source": "api_time_entries_lancaremlote",
@@ -25890,7 +26035,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "api/time-entries.js",
-      "source_location": "L255",
+      "source_location": "L256",
       "weight": 1.0,
       "_origin": "ast",
       "source": "api_time_entries_copiarapontamento",
@@ -25902,7 +26047,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "api/time-entries.js",
-      "source_location": "L236",
+      "source_location": "L237",
       "weight": 1.0,
       "_origin": "ast",
       "source": "api_time_entries_moverdata",
@@ -25914,7 +26059,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "api/time-entries.js",
-      "source_location": "L310",
+      "source_location": "L340",
       "weight": 1.0,
       "_origin": "ast",
       "source": "api_time_entries_handler",
@@ -25926,7 +26071,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "api/time-entries.js",
-      "source_location": "L239",
+      "source_location": "L240",
       "weight": 1.0,
       "_origin": "ast",
       "source": "api_time_entries_moverdata",
@@ -25938,7 +26083,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "api/time-entries.js",
-      "source_location": "L238",
+      "source_location": "L239",
       "weight": 1.0,
       "_origin": "ast",
       "source": "api_time_entries_moverdata",
@@ -25950,7 +26095,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "api/time-entries.js",
-      "source_location": "L259",
+      "source_location": "L260",
       "weight": 1.0,
       "_origin": "ast",
       "source": "api_time_entries_copiarapontamento",
@@ -25962,7 +26107,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "api/time-entries.js",
-      "source_location": "L309",
+      "source_location": "L339",
       "weight": 1.0,
       "_origin": "ast",
       "source": "api_time_entries_handler",
@@ -25975,7 +26120,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "api/time-entries.js",
-      "source_location": "L273",
+      "source_location": "L274",
       "weight": 1.0,
       "_origin": "ast",
       "source": "api_time_entries_handler",
@@ -25987,7 +26132,19 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "api/time-entries.js",
-      "source_location": "L379",
+      "source_location": "L335",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "api_time_entries_handler",
+      "target": "lib_billing_status_statusfaturamento"
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "api/time-entries.js",
+      "source_location": "L409",
       "weight": 1.0,
       "_origin": "ast",
       "source": "api_time_entries_handler",
@@ -25999,7 +26156,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "api/time-entries.js",
-      "source_location": "L351",
+      "source_location": "L381",
       "weight": 1.0,
       "_origin": "ast",
       "source": "api_time_entries_handler",
@@ -26011,7 +26168,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "api/time-entries.js",
-      "source_location": "L339",
+      "source_location": "L369",
       "weight": 1.0,
       "_origin": "ast",
       "source": "api_time_entries_handler",
@@ -26023,7 +26180,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "api/time-entries.js",
-      "source_location": "L348",
+      "source_location": "L378",
       "weight": 1.0,
       "_origin": "ast",
       "source": "api_time_entries_handler",
@@ -26823,6 +26980,146 @@
     {
       "relation": "contains",
       "confidence": "EXTRACTED",
+      "source_file": "lib/billing-status.js",
+      "source_location": "L15",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "lib_billing_status",
+      "target": "lib_billing_status_billing_status",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "lib/billing-status.js",
+      "source_location": "L37",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "lib_billing_status",
+      "target": "lib_billing_status_filtros_faturamento",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "lib/billing-status.js",
+      "source_location": "L26",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "lib_billing_status",
+      "target": "lib_billing_status_statusfaturamento",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "lib/billing-status.test.js",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "lib_billing_status_test",
+      "target": "lib_billing_status",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/BillingBadge.jsx",
+      "source_location": "L2",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_components_billingbadge",
+      "target": "lib_billing_status",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/pages/TimeEntries.jsx",
+      "source_location": "L7",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_pages_timeentries",
+      "target": "lib_billing_status",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "lib/billing-status.test.js",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "lib_billing_status_test",
+      "target": "lib_billing_status_billing_status",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/BillingBadge.jsx",
+      "source_location": "L2",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_components_billingbadge",
+      "target": "lib_billing_status_billing_status",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/pages/TimeEntries.jsx",
+      "source_location": "L7",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_pages_timeentries",
+      "target": "lib_billing_status_billing_status",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "lib/billing-status.test.js",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "lib_billing_status_test",
+      "target": "lib_billing_status_statusfaturamento",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/pages/TimeEntries.jsx",
+      "source_location": "L7",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_pages_timeentries",
+      "target": "lib_billing_status_filtros_faturamento",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "lib/billing-status.test.js",
+      "source_location": "L5",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "lib_billing_status_test",
+      "target": "lib_billing_status_test_casos",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
       "source_file": "lib/billing-type.js",
       "source_location": "L64",
       "weight": 1.0,
@@ -27053,7 +27350,7 @@
       "context": "import",
       "confidence": "EXTRACTED",
       "source_file": "src/pages/TimeEntries.jsx",
-      "source_location": "L10",
+      "source_location": "L12",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_timeentries",
@@ -27101,7 +27398,7 @@
       "context": "import",
       "confidence": "EXTRACTED",
       "source_file": "src/pages/TimeEntries.jsx",
-      "source_location": "L10",
+      "source_location": "L12",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_timeentries",
@@ -27257,7 +27554,7 @@
       "context": "import",
       "confidence": "EXTRACTED",
       "source_file": "src/pages/TimeEntries.jsx",
-      "source_location": "L10",
+      "source_location": "L12",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_timeentries",
@@ -27270,7 +27567,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/pages/TimeEntries.jsx",
-      "source_location": "L497",
+      "source_location": "L507",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_timeentries_timeentries",
@@ -27353,7 +27650,7 @@
       "context": "import",
       "confidence": "EXTRACTED",
       "source_file": "src/pages/TimeEntries.jsx",
-      "source_location": "L10",
+      "source_location": "L12",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_timeentries",
@@ -27533,7 +27830,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "src/components/HorasCalendar.jsx",
-      "source_location": "L66",
+      "source_location": "L67",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_components_horascalendar_agrupar",
@@ -27569,7 +27866,7 @@
       "context": "import",
       "confidence": "EXTRACTED",
       "source_file": "src/pages/TimeEntries.jsx",
-      "source_location": "L10",
+      "source_location": "L12",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_timeentries",
@@ -27582,7 +27879,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/pages/TimeEntries.jsx",
-      "source_location": "L491",
+      "source_location": "L501",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_timeentries_timeentries",
@@ -27653,7 +27950,7 @@
       "context": "import",
       "confidence": "EXTRACTED",
       "source_file": "src/pages/TimeEntries.jsx",
-      "source_location": "L10",
+      "source_location": "L12",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_timeentries",
@@ -31633,7 +31930,7 @@
       "confidence": "INFERRED",
       "confidence_score": 0.8,
       "source_file": "src/pages/TimeEntries.jsx",
-      "source_location": "L106",
+      "source_location": "L110",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_timeentries_timeentries",
@@ -35519,7 +35816,7 @@
       "context": "import",
       "confidence": "EXTRACTED",
       "source_file": "src/pages/TimeEntries.jsx",
-      "source_location": "L9",
+      "source_location": "L11",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_timeentries",
@@ -35567,7 +35864,7 @@
       "context": "import",
       "confidence": "EXTRACTED",
       "source_file": "src/pages/TimeEntries.jsx",
-      "source_location": "L9",
+      "source_location": "L11",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_timeentries",
@@ -37812,6 +38109,122 @@
     {
       "relation": "contains",
       "confidence": "EXTRACTED",
+      "source_file": "src/components/BillingBadge.jsx",
+      "source_location": "L61",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_components_billingbadge",
+      "target": "src_components_billingbadge_billingbadge",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/BillingBadge.jsx",
+      "source_location": "L17",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_components_billingbadge",
+      "target": "src_components_billingbadge_datahorabr",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/BillingBadge.jsx",
+      "source_location": "L25",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_components_billingbadge",
+      "target": "src_components_billingbadge_descreverfaturamento",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/BillingBadge.jsx",
+      "source_location": "L8",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_components_billingbadge",
+      "target": "src_components_billingbadge_estilo",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/HorasCalendar.jsx",
+      "source_location": "L6",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_components_horascalendar",
+      "target": "src_components_billingbadge",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/pages/TimeEntries.jsx",
+      "source_location": "L6",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_pages_timeentries",
+      "target": "src_components_billingbadge",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/BillingBadge.jsx",
+      "source_location": "L33",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_components_billingbadge_descreverfaturamento",
+      "target": "src_components_billingbadge_datahorabr",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/BillingBadge.jsx",
+      "source_location": "L62",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_components_billingbadge_billingbadge",
+      "target": "src_components_billingbadge_descreverfaturamento",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/HorasCalendar.jsx",
+      "source_location": "L6",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_components_horascalendar",
+      "target": "src_components_billingbadge_billingbadge",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/pages/TimeEntries.jsx",
+      "source_location": "L6",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_pages_timeentries",
+      "target": "src_components_billingbadge_billingbadge",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
       "source_file": "src/components/CopyButton.jsx",
       "source_location": "L5",
       "weight": 1.0,
@@ -37872,7 +38285,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/components/HorasCalendar.jsx",
-      "source_location": "L63",
+      "source_location": "L64",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_components_horascalendar",
@@ -37883,7 +38296,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/components/HorasCalendar.jsx",
-      "source_location": "L54",
+      "source_location": "L55",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_components_horascalendar",
@@ -37894,7 +38307,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/components/HorasCalendar.jsx",
-      "source_location": "L95",
+      "source_location": "L96",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_components_horascalendar",
@@ -37905,7 +38318,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/components/HorasCalendar.jsx",
-      "source_location": "L35",
+      "source_location": "L36",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_components_horascalendar",
@@ -37916,7 +38329,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/components/HorasCalendar.jsx",
-      "source_location": "L19",
+      "source_location": "L20",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_components_horascalendar",
@@ -37927,7 +38340,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/components/HorasCalendar.jsx",
-      "source_location": "L18",
+      "source_location": "L19",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_components_horascalendar",
@@ -37938,7 +38351,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/components/HorasCalendar.jsx",
-      "source_location": "L48",
+      "source_location": "L49",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_components_horascalendar",
@@ -37949,7 +38362,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/components/HorasCalendar.jsx",
-      "source_location": "L119",
+      "source_location": "L125",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_components_horascalendar",
@@ -37960,7 +38373,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/components/HorasCalendar.jsx",
-      "source_location": "L46",
+      "source_location": "L47",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_components_horascalendar",
@@ -37971,7 +38384,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/components/HorasCalendar.jsx",
-      "source_location": "L45",
+      "source_location": "L46",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_components_horascalendar",
@@ -37982,7 +38395,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/components/HorasCalendar.jsx",
-      "source_location": "L91",
+      "source_location": "L92",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_components_horascalendar",
@@ -37993,7 +38406,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/components/HorasCalendar.jsx",
-      "source_location": "L53",
+      "source_location": "L54",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_components_horascalendar",
@@ -38004,7 +38417,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/components/HorasCalendar.jsx",
-      "source_location": "L24",
+      "source_location": "L25",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_components_horascalendar",
@@ -38015,7 +38428,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/components/HorasCalendar.jsx",
-      "source_location": "L57",
+      "source_location": "L58",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_components_horascalendar",
@@ -38026,7 +38439,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/components/HorasCalendar.jsx",
-      "source_location": "L77",
+      "source_location": "L78",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_components_horascalendar",
@@ -38037,7 +38450,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/components/HorasCalendar.jsx",
-      "source_location": "L76",
+      "source_location": "L77",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_components_horascalendar",
@@ -38048,7 +38461,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/components/HorasCalendar.jsx",
-      "source_location": "L79",
+      "source_location": "L80",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_components_horascalendar",
@@ -38156,7 +38569,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "src/components/HorasCalendar.jsx",
-      "source_location": "L112",
+      "source_location": "L115",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_components_horascalendar_chip",
@@ -38168,7 +38581,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "src/components/HorasCalendar.jsx",
-      "source_location": "L100",
+      "source_location": "L102",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_components_horascalendar_chip",
@@ -38180,7 +38593,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "src/components/HorasCalendar.jsx",
-      "source_location": "L252",
+      "source_location": "L258",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_components_horascalendar_horascalendar",
@@ -38192,7 +38605,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "src/components/HorasCalendar.jsx",
-      "source_location": "L54",
+      "source_location": "L55",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_components_horascalendar_chave",
@@ -38204,7 +38617,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "src/components/HorasCalendar.jsx",
-      "source_location": "L60",
+      "source_location": "L61",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_components_horascalendar_rotulodia",
@@ -38216,7 +38629,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "src/components/HorasCalendar.jsx",
-      "source_location": "L357",
+      "source_location": "L365",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_components_horascalendar_horascalendar",
@@ -38228,7 +38641,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "src/components/HorasCalendar.jsx",
-      "source_location": "L250",
+      "source_location": "L256",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_components_horascalendar_horascalendar",
@@ -38240,7 +38653,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "src/components/HorasCalendar.jsx",
-      "source_location": "L139",
+      "source_location": "L145",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_components_horascalendar_horascalendar",
@@ -38252,7 +38665,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "src/components/HorasCalendar.jsx",
-      "source_location": "L252",
+      "source_location": "L258",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_components_horascalendar_horascalendar",
@@ -38264,7 +38677,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "src/components/HorasCalendar.jsx",
-      "source_location": "L252",
+      "source_location": "L258",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_components_horascalendar_horascalendar",
@@ -38276,7 +38689,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "src/components/HorasCalendar.jsx",
-      "source_location": "L133",
+      "source_location": "L139",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_components_horascalendar_horascalendar",
@@ -38288,7 +38701,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "src/components/HorasCalendar.jsx",
-      "source_location": "L114",
+      "source_location": "L118",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_components_horascalendar_chip",
@@ -38301,7 +38714,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/components/HorasCalendar.jsx",
-      "source_location": "L136",
+      "source_location": "L142",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_components_horascalendar_horascalendar",
@@ -38313,7 +38726,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/components/HorasCalendar.jsx",
-      "source_location": "L279",
+      "source_location": "L285",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_components_horascalendar_horascalendar",
@@ -38325,7 +38738,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/components/HorasCalendar.jsx",
-      "source_location": "L145",
+      "source_location": "L151",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_components_horascalendar_horascalendar",
@@ -38933,7 +39346,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/pages/TimeEntries.jsx",
-      "source_location": "L530",
+      "source_location": "L540",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_timeentries_timeentries",
@@ -39735,7 +40148,7 @@
       "context": "import",
       "confidence": "EXTRACTED",
       "source_file": "src/pages/TimeEntries.jsx",
-      "source_location": "L6",
+      "source_location": "L8",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_timeentries",
@@ -39771,7 +40184,7 @@
       "context": "import",
       "confidence": "EXTRACTED",
       "source_file": "src/pages/TimeEntries.jsx",
-      "source_location": "L6",
+      "source_location": "L8",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_timeentries",
@@ -39915,7 +40328,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/pages/TimeEntries.jsx",
-      "source_location": "L40",
+      "source_location": "L42",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_timeentries_timeentries",
@@ -40005,7 +40418,7 @@
       "context": "import",
       "confidence": "EXTRACTED",
       "source_file": "src/pages/TimeEntries.jsx",
-      "source_location": "L8",
+      "source_location": "L10",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_timeentries",
@@ -40041,7 +40454,7 @@
       "context": "import",
       "confidence": "EXTRACTED",
       "source_file": "src/pages/TimeEntries.jsx",
-      "source_location": "L8",
+      "source_location": "L10",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_timeentries",
@@ -40054,7 +40467,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/pages/TimeEntries.jsx",
-      "source_location": "L778",
+      "source_location": "L806",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_timeentries_timeentries",
@@ -40065,7 +40478,7 @@
       "context": "import",
       "confidence": "EXTRACTED",
       "source_file": "src/pages/TimeEntries.jsx",
-      "source_location": "L8",
+      "source_location": "L10",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_timeentries",
@@ -40078,7 +40491,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/pages/TimeEntries.jsx",
-      "source_location": "L782",
+      "source_location": "L810",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_timeentries_timeentries",
@@ -40112,7 +40525,7 @@
       "context": "import",
       "confidence": "EXTRACTED",
       "source_file": "src/pages/TimeEntries.jsx",
-      "source_location": "L7",
+      "source_location": "L9",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_timeentries",
@@ -40148,7 +40561,7 @@
       "context": "import",
       "confidence": "EXTRACTED",
       "source_file": "src/pages/TimeEntries.jsx",
-      "source_location": "L7",
+      "source_location": "L9",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_timeentries",
@@ -40161,7 +40574,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/pages/TimeEntries.jsx",
-      "source_location": "L467",
+      "source_location": "L471",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_timeentries_timeentries",
@@ -41582,7 +41995,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/pages/Faturamento/NFSeEmitidas.jsx",
-      "source_location": "L308",
+      "source_location": "L319",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_faturamento_nfseemitidas_nfseemitidas",
@@ -41594,7 +42007,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/pages/Faturamento/NFSeEmitidas.jsx",
-      "source_location": "L326",
+      "source_location": "L337",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_faturamento_nfseemitidas_nfseemitidas",
@@ -41606,7 +42019,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/pages/Faturamento/NFSeEmitidas.jsx",
-      "source_location": "L317",
+      "source_location": "L328",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_faturamento_nfseemitidas_nfseemitidas",
@@ -41617,7 +42030,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "src/pages/Faturamento/NFSeEmitidas.jsx",
-      "source_location": "L246",
+      "source_location": "L257",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_faturamento_nfseemitidas_nfseemitidas",
@@ -41629,7 +42042,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "src/pages/Faturamento/NFSeEmitidas.jsx",
-      "source_location": "L257",
+      "source_location": "L268",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_faturamento_nfseemitidas_nfseemitidas",
@@ -42584,7 +42997,7 @@
       "context": "import",
       "confidence": "EXTRACTED",
       "source_file": "src/pages/TimeEntries.jsx",
-      "source_location": "L6",
+      "source_location": "L8",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_timeentries",
@@ -42595,7 +43008,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/pages/TimeEntries.jsx",
-      "source_location": "L12",
+      "source_location": "L14",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_timeentries",
@@ -42606,7 +43019,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/pages/TimeEntries.jsx",
-      "source_location": "L18",
+      "source_location": "L20",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_timeentries",
@@ -42617,7 +43030,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/pages/TimeEntries.jsx",
-      "source_location": "L26",
+      "source_location": "L28",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_timeentries",
@@ -42629,7 +43042,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "src/pages/TimeEntries.jsx",
-      "source_location": "L522",
+      "source_location": "L532",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_timeentries_timeentries",
@@ -42642,7 +43055,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/pages/TimeEntries.jsx",
-      "source_location": "L81",
+      "source_location": "L83",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_pages_timeentries_timeentries",
@@ -45477,5 +45890,5 @@
     }
   ],
   "hyperedges": [],
-  "built_at_commit": "dbeaafa0a9e4618e20a07187280095696dbb3320"
+  "built_at_commit": "df99dfd7d93dcb6d682389cc8dd9b489c7cbe91b"
 }

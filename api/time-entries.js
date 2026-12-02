@@ -4,6 +4,7 @@ import { contratoComRegra } from '../lib/financial-rule.js'
 import { tipoDaRegra, cotasDeDiaria, chaveData } from '../lib/billing-type.js'
 import { calcular } from '../lib/time-entry-calc.js'
 import { dataISO } from '../lib/nfse-xml-builder.js'
+import { statusFaturamento } from '../lib/billing-status.js'
 
 // Reexportado: recalc-time-entries e testes importam daqui.
 export { calcular }
@@ -280,29 +281,58 @@ export default async function handler(req, res) {
     if (!['1', '2'].includes(String(company_id))) {
       return res.status(400).json({ error: 'company_id inválido (use 1 ou 2)' })
     }
-    if (month && year) {
-      const entries = await sql`
-        SELECT te.*, c.name as client_name, ct.name as contract_name,
-               EXISTS (SELECT 1 FROM invoices i WHERE te.id = ANY(i.time_entry_ids)) AS faturado
-        FROM time_entries te
-        LEFT JOIN clients c ON c.id = te.client_id
-        LEFT JOIN contracts ct ON ct.id = te.contract_id
-        WHERE te.company_id = ${company_id}
-          AND EXTRACT(MONTH FROM te.entry_date) = ${month}
-          AND EXTRACT(YEAR FROM te.entry_date) = ${year}
-        ORDER BY te.entry_date DESC
-      `
-      return res.status(200).json({ entries })
-    }
-    const entries = await sql`
+    const mes = month && year ? Number(month) : null
+    const ano = month && year ? Number(year) : null
+    // Situação de faturamento/NFS-e por OS (lib/billing-status.js), num SELECT só.
+    //  fa: a fatura da OS — por agenda (time_entry_ids) ou, se não houver, a de
+    //      contrato fixo do mesmo contrato/mês. Agenda tem precedência.
+    //  nf: a NFS-e que vale para a fatura — vigente → cancelada mais recente →
+    //      erro mais recente; `substituida` nunca (a substituta tem o mesmo invoice_id).
+    // ⚠️ `faturado` continua sendo SÓ time_entry_ids: é a trava do arrastar e tem
+    // de bater com apontamentoArrastavel/recalcularDia.
+    const linhas = await sql`
       SELECT te.*, c.name as client_name, ct.name as contract_name,
-             EXISTS (SELECT 1 FROM invoices i WHERE te.id = ANY(i.time_entry_ids)) AS faturado
+             EXISTS (SELECT 1 FROM invoices i WHERE te.id = ANY(i.time_entry_ids)) AS faturado,
+             fa.id AS invoice_id, fa.invoice_number, fa.status AS invoice_status,
+             fa.billing_type AS invoice_billing_type,
+             nf.status AS nfse_status, nf.nfse_number AS nfse_numero, nf.chave_acesso AS nfse_chave,
+             nf.submitted_at AS nfse_data_transmissao, nf.approved_at AS nfse_data_autorizacao,
+             nf.error_message AS nfse_erro
       FROM time_entries te
       LEFT JOIN clients c ON c.id = te.client_id
       LEFT JOIN contracts ct ON ct.id = te.contract_id
+      LEFT JOIN LATERAL (
+        SELECT i.id, i.invoice_number, i.status, i.billing_type
+        FROM invoices i
+        WHERE i.company_id = te.company_id
+          AND (te.id = ANY(i.time_entry_ids)
+               OR (i.billing_type = 'contract' AND te.contract_id IS NOT NULL
+                   AND i.contract_id = te.contract_id
+                   AND i.month = EXTRACT(MONTH FROM te.entry_date)
+                   AND i.year = EXTRACT(YEAR FROM te.entry_date)))
+        ORDER BY (te.id = ANY(i.time_entry_ids)) DESC NULLS LAST, i.id DESC
+        LIMIT 1
+      ) fa ON true
+      LEFT JOIN LATERAL (
+        -- cancelled_at preenchido manda: a nota está cancelada, qualquer que seja o status.
+        SELECT CASE WHEN ne.cancelled_at IS NOT NULL THEN 'cancelada' ELSE ne.status END AS status,
+               ne.nfse_number, ne.chave_acesso, ne.submitted_at, ne.approved_at, ne.error_message
+        FROM nfse_emissions ne
+        WHERE ne.invoice_id = fa.id AND ne.status <> 'substituida'
+        ORDER BY CASE
+                   WHEN ne.cancelled_at IS NULL AND ne.status IN ('autorizada', 'enviada') THEN 0
+                   WHEN ne.status = 'cancelada' OR ne.cancelled_at IS NOT NULL THEN 1
+                   ELSE 2
+                 END,
+                 ne.id DESC
+        LIMIT 1
+      ) nf ON true
       WHERE te.company_id = ${company_id}
+        AND (${mes}::int IS NULL OR EXTRACT(MONTH FROM te.entry_date) = ${mes}::int)
+        AND (${ano}::int IS NULL OR EXTRACT(YEAR FROM te.entry_date) = ${ano}::int)
       ORDER BY te.entry_date DESC
     `
+    const entries = linhas.map(e => ({ ...e, billing_status: statusFaturamento(e) }))
     return res.status(200).json({ entries })
   }
 

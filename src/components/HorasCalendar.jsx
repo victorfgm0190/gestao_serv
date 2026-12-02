@@ -3,6 +3,7 @@ import { chaveData } from '../../lib/billing-type.js'
 import { todayBR } from '../lib/dateUtils'
 import { sobrepoe, faixaHorario } from '../lib/horasConflito'
 import { semDescricao } from '../lib/semDescricao'
+import BillingBadge from './BillingBadge'
 
 // Visão calendário do Apontamento de Horas. Não busca nada: recebe os mesmos
 // `entries` (já filtrados por empresa/mês/ano/cliente) que a lista usa, e
@@ -94,10 +95,12 @@ const MarcaSemDescricao = () => <span title="Sem descrição" aria-label="Sem de
 // da empresa ativa. Faturado mostra cadeado e não arrasta.
 function Chip({ e, outra, sigla, compacto, drag }) {
   const tamanho = compacto ? 'text-[10px] leading-tight px-1.5 py-0.5' : 'text-[11px] px-2 py-0.5'
+  // Texto trunca; o badge de faturamento/NFS-e fica sempre visível à direita.
   if (outra) {
     return (
-      <span className={`block min-w-0 truncate rounded ${tamanho} ${CHIP_OUTRA}`} style={LISTRADO_CHIP}>
-        {sigla} · {e.client_name || 'Sem cliente'} <span className="font-mono">{hhmm(e.hours)}</span>
+      <span className={`flex items-center gap-1 min-w-0 rounded ${tamanho} ${CHIP_OUTRA}`} style={LISTRADO_CHIP}>
+        <span className="min-w-0 truncate">{sigla} · {e.client_name || 'Sem cliente'} <span className="font-mono">{hhmm(e.hours)}</span></span>
+        <BillingBadge e={e} compacto />
       </span>
     )
   }
@@ -109,9 +112,12 @@ function Chip({ e, outra, sigla, compacto, drag }) {
       onDragStart={arrastavel ? (ev) => drag.onStart(ev, e) : undefined}
       onDragEnd={arrastavel ? drag.onEnd : undefined}
       title={travado ? 'Apontamento faturado — estorne a fatura para mover' : arrastavel ? 'Arraste para mover · Ctrl+arraste para copiar' : undefined}
-      className={`block min-w-0 truncate rounded ${tamanho} ${corDoCliente(e.client_id)} ${arrastavel ? 'cursor-grab active:cursor-grabbing' : ''} ${drag?.arrastando === e.id ? 'opacity-40' : ''}`}
+      className={`flex items-center gap-1 min-w-0 rounded ${tamanho} ${corDoCliente(e.client_id)} ${arrastavel ? 'cursor-grab active:cursor-grabbing' : ''} ${drag?.arrastando === e.id ? 'opacity-40' : ''}`}
     >
-      {travado && <span className="mr-0.5" aria-label="Faturado">🔒</span>}{semDescricao(e) && <MarcaSemDescricao />}{e.client_name || 'Sem cliente'} <span className="font-mono">{hhmm(e.hours)}</span>
+      <span className="min-w-0 truncate">
+        {travado && <span className="mr-0.5" aria-label="Faturado">🔒</span>}{semDescricao(e) && <MarcaSemDescricao />}{e.client_name || 'Sem cliente'} <span className="font-mono">{hhmm(e.hours)}</span>
+      </span>
+      <BillingBadge e={e} compacto />
     </span>
   )
 }
@@ -279,6 +285,8 @@ export default function HorasCalendar({
                     {faixaHorario(e) && (
                       <span className="font-mono text-subtle">{faixaHorario(e)}{e.intervalo_inicio ? ` (int: ${e.intervalo_inicio}-${e.intervalo_fim})` : ''}</span>
                     )}
+                    {/* Sem link: "NFS-e emitidas" lista a empresa ativa, não esta. */}
+                    <span className="ml-auto"><BillingBadge e={e} /></span>
                   </div>
                   {e.description && <p className="text-muted text-sm mt-1">{e.description}</p>}
                 </div>

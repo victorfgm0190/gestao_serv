@@ -90,8 +90,8 @@
     "semantic_hash": ""
   },
   "api/time-entries.js": {
-    "mtime": 1795095730.206631,
-    "ast_hash": "135ae279f39b366b322231477911c493",
+    "mtime": 1796218912.9056804,
+    "ast_hash": "feb47326a646735938124b2a0724ad22",
     "semantic_hash": ""
   },
   "package.json": {
@@ -170,8 +170,8 @@
     "semantic_hash": ""
   },
   "src/pages/TimeEntries.jsx": {
-    "mtime": 1795095774.878623,
-    "ast_hash": "841f859b2a195f9d16cfd04cde912890",
+    "mtime": 1796218984.3908682,
+    "ast_hash": "002852723760c5c1c989b921265a57cf",
     "semantic_hash": ""
   },
   "tailwind.config.js": {
@@ -610,8 +610,8 @@
     "semantic_hash": ""
   },
   "src/pages/Faturamento/NFSeEmitidas.jsx": {
-    "mtime": 1794378333.8611605,
-    "ast_hash": "fb54229a568cc2f8e848e7c743f4ddf5",
+    "mtime": 1796218985.3061626,
+    "ast_hash": "f038091707a0fd7f47c0050c5928b001",
     "semantic_hash": ""
   },
   "api/nfse-cancel.js": {
@@ -855,8 +855,8 @@
     "semantic_hash": ""
   },
   "src/components/HorasCalendar.jsx": {
-    "mtime": 1795095753.1511016,
-    "ast_hash": "eb416e1008b464248335f269e7653300",
+    "mtime": 1796218971.5655408,
+    "ast_hash": "012e6d56f00fe98cbca2709d3e0d8ed7",
     "semantic_hash": ""
   },
   "lib/lote-agendas.test.js": {
@@ -937,6 +937,21 @@
   "docs/nfse-schemas/nota-tecnica-009-se-cgnfs-e-v-1-01.pdf": {
     "mtime": 1796153936.9576447,
     "ast_hash": "e943a5f731bd4f56007f485ccd0ad26e",
+    "semantic_hash": ""
+  },
+  "lib/billing-status.js": {
+    "mtime": 1796218882.3438165,
+    "ast_hash": "980ea2d2874aaab3679bd5998034f94d",
+    "semantic_hash": ""
+  },
+  "lib/billing-status.test.js": {
+    "mtime": 1796218998.2631586,
+    "ast_hash": "897ca3d6f390831e5a7d469572c60e94",
+    "semantic_hash": ""
+  },
+  "src/components/BillingBadge.jsx": {
+    "mtime": 1796219008.7126577,
+    "ast_hash": "f5bb3ff6735deeeb27565aa60bed42f8",
     "semantic_hash": ""
   }
 }

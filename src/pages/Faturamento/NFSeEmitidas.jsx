@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, Fragment } from 'react'
-import { useOutletContext } from 'react-router-dom'
+import { useOutletContext, useSearchParams } from 'react-router-dom'
 import NFSeTimeline from '../../components/NFSeTimeline'
 import NFSeCancelModal from '../../components/NFSeCancelModal'
 import NFSeAcoesModal from '../../components/NFSeAcoesModal'
@@ -57,6 +57,10 @@ const dataBR = (v) => {
 
 export default function NFSeEmitidas() {
   const { activeCompany } = useOutletContext()
+  // ?invoice_id= (vindo do badge do Apontamento de Horas): filtra as notas da
+  // fatura pelo filtro que /api/nfse-list já tem.
+  const [params, setParams] = useSearchParams()
+  const invoiceFiltro = /^\d+$/.test(params.get('invoice_id') || '') ? params.get('invoice_id') : null
 
   const [emissions, setEmissions] = useState([])
   const [loading, setLoading] = useState(true)
@@ -78,7 +82,7 @@ export default function NFSeEmitidas() {
     setErro(null)
     try {
       const res = await fetch(
-        `/api/nfse-list?company_id=${activeCompany.id}&page=${page}&limit=${limit}`
+        `/api/nfse-list?company_id=${activeCompany.id}&page=${page}&limit=${limit}${invoiceFiltro ? `&invoice_id=${invoiceFiltro}` : ''}`
       )
       const data = await res.json()
       if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`)
@@ -91,11 +95,11 @@ export default function NFSeEmitidas() {
     } finally {
       setLoading(false)
     }
-  }, [activeCompany.id, page])
+  }, [activeCompany.id, page, invoiceFiltro])
 
   // Trocar de empresa volta para a primeira página: manter a página 3 de uma
   // empresa ao entrar noutra que tem 1 página mostra uma lista vazia.
-  useEffect(() => { setPage(1) }, [activeCompany.id])
+  useEffect(() => { setPage(1) }, [activeCompany.id, invoiceFiltro])
   useEffect(() => { buscar() }, [buscar])
 
   // Os eventos só são buscados quando a linha é aberta, e ficam em cache: uma
@@ -185,6 +189,13 @@ export default function NFSeEmitidas() {
           {activeCompany.name}
         </span>
       </div>
+
+      {invoiceFiltro && (
+        <div className="p-3 rounded text-sm border bg-surface border-border text-text-2 flex items-center gap-3">
+          <span className="flex-1">🔎 Mostrando só as NFS-e da fatura #{invoiceFiltro}</span>
+          <button onClick={() => setParams({})} className="px-3 py-1 bg-surface-2 hover:bg-surface-3 text-text-3 rounded-lg text-xs">Ver todas</button>
+        </div>
+      )}
 
       {erro && (
         <div className="p-3 rounded text-sm border bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300 border-red-300 dark:border-red-700">

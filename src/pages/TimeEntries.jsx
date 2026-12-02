@@ -3,6 +3,8 @@ import { useOutletContext } from 'react-router-dom'
 import { todayBR } from '../lib/dateUtils'
 import HorasCalendar from '../components/HorasCalendar'
 import LoteAgendas from '../components/LoteAgendas'
+import BillingBadge from '../components/BillingBadge'
+import { BILLING_STATUS, FILTROS_FATURAMENTO } from '../../lib/billing-status.js'
 import { buscarOutraEmpresa, invalidarApontamentos } from '../lib/apontamentosCache'
 import { semDescricao } from '../lib/semDescricao'
 import { sobrepoe, faixaHorario } from '../lib/horasConflito'
@@ -99,6 +101,8 @@ export default function TimeEntries() {
   const [selecionando, setSelecionando] = useState(false)
   const [selecionados, setSelecionados] = useState([])
   const [filtroSemDesc, setFiltroSemDesc] = useState(false)
+  // Situação de faturamento/NFS-e ('' = todos). Valores de lib/billing-status.js.
+  const [filtroFaturamento, setFiltroFaturamento] = useState('')
   const [toast, setToast] = useState('')
   useEffect(() => {
     if (!toast) return
@@ -178,7 +182,7 @@ export default function TimeEntries() {
     const nome = e.client_name || 'Apontamento'
     setDesfazer(null)
     if (copiar) {
-      setEntries(prev => [...prev, { ...e, id: `tmp-${Date.now()}`, entry_date: destino, faturado: false }])
+      setEntries(prev => [...prev, { ...e, id: `tmp-${Date.now()}`, entry_date: destino, faturado: false, invoice_id: null, nfse_status: null, billing_status: BILLING_STATUS.NAO_FATURADO }])
     } else {
       setEntries(prev => prev.map(x => (x.id === e.id ? { ...x, entry_date: destino } : x)))
     }
@@ -465,10 +469,16 @@ export default function TimeEntries() {
   const filteredEntries = entries
     .filter(e => !filterClient || String(e.client_id) === String(filterClient))
     .filter(e => !filtroSemDesc || semDescricao(e))
+    .filter(e => !filtroFaturamento || (e.billing_status || BILLING_STATUS.NAO_FATURADO) === filtroFaturamento)
   const qtdSemDesc = entries.filter(e => (!filterClient || String(e.client_id) === String(filterClient)) && semDescricao(e)).length
   const totalVictor = filteredEntries.reduce((s, e) => s + (parseFloat(e.victor_share) || 0), 0)
   const totalFab = filteredEntries.reduce((s, e) => s + (parseFloat(e.fabricio_share) || 0), 0)
   const totalHoras = filteredEntries.reduce((s, e) => s + (parseFloat(e.hours) || 0), 0)
+  // "Faturado" = qualquer situação com fatura (com ou sem NFS-e, inclusive NF cancelada).
+  const horasNaoFaturadas = filteredEntries
+    .filter(e => (e.billing_status || BILLING_STATUS.NAO_FATURADO) === BILLING_STATUS.NAO_FATURADO)
+    .reduce((s, e) => s + (parseFloat(e.hours) || 0), 0)
+  const horasFaturadas = totalHoras - horasNaoFaturadas
   const totalBruto = filteredEntries.reduce((s, e) => s + (parseFloat(e.gross_value) || 0), 0)
   // Imposto e líquido vêm GRAVADOS no apontamento (lib/time-entry-calc.js) — não
   // recalcular aqui. Lançamento antigo sem net_value cai em bruto − imposto.
@@ -516,7 +526,7 @@ export default function TimeEntries() {
     <div key={e.id} className="bg-surface shadow-sm dark:shadow-none border border-border rounded-xl p-4">
       <div className="flex items-start justify-between gap-4">
         <div className="flex-1">
-          <div className="flex items-center gap-2 mb-1">
+          <div className="flex items-center gap-2 mb-1 flex-wrap">
             <span className="px-2 py-0.5 bg-indigo-100 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-400 text-xs rounded-full">{e.client_name || 'Sem cliente'}</span>
             <span className="text-subtle text-xs">{new Date(e.entry_date).toLocaleDateString('pt-BR', {timeZone:'UTC'})}</span>
             <span className="text-subtle text-xs font-mono">{decimalToHHMM(e.hours)}</span>
@@ -529,6 +539,9 @@ export default function TimeEntries() {
             {parseFloat(e.despesas_deslocamento) > 0 && (
               <span className="text-yellow-700 dark:text-yellow-600 text-xs">💸 {fmt(e.despesas_deslocamento)} despesas</span>
             )}
+            <span className="ml-auto inline-flex items-center gap-1.5 text-subtle text-[11px]" title="Faturamento / NFS-e">
+              Faturamento / NFS-e <BillingBadge e={e} link />
+            </span>
           </div>
           {e.contract_name && (
             <p className="text-subtle text-xs mb-1">📄 {e.contract_name}</p>
@@ -637,6 +650,19 @@ export default function TimeEntries() {
           >
             📝 Sem descrição{qtdSemDesc ? ` (${qtdSemDesc})` : ''}
           </button>
+          <span className="w-px self-stretch bg-border mx-1" aria-hidden="true" />
+          {FILTROS_FATURAMENTO.map(([v, rot]) => (
+            <button
+              key={v || 'todos'}
+              onClick={() => setFiltroFaturamento(v)}
+              title="Situação de faturamento / NFS-e"
+              className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
+                filtroFaturamento === v ? 'bg-surface-4 text-text' : 'bg-surface-2 text-muted hover:bg-surface-3'
+              }`}
+            >
+              {rot}
+            </button>
+          ))}
         </div>
       )}
 
@@ -644,6 +670,8 @@ export default function TimeEntries() {
         <div className="bg-surface shadow-sm dark:shadow-none border border-border rounded-xl p-4">
           <p className="text-muted text-xs mb-1">Total horas</p>
           <p className="text-text text-xl font-bold">{decimalToHHMM(totalHoras)}</p>
+          <p className="text-subtle text-xs mt-1">Não faturado: <span className="text-text-3 font-mono">{decimalToHHMM(horasNaoFaturadas)}</span></p>
+          <p className="text-subtle text-xs">Faturado: <span className="text-text-3 font-mono">{decimalToHHMM(horasFaturadas)}</span></p>
           <p className="text-subtle text-xs mt-1">Bruto: <span className="text-text-3">{fmt(totalBruto)}</span></p>
           {totalImposto > 0 && (
             <p className="text-subtle text-xs">Imposto: <span className="text-red-700 dark:text-red-400">-{fmt(totalImposto)}</span></p>
