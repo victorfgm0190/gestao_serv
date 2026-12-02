@@ -4,7 +4,7 @@ import { todayBR } from '../lib/dateUtils'
 import HorasCalendar from '../components/HorasCalendar'
 import LoteAgendas from '../components/LoteAgendas'
 import BillingBadge from '../components/BillingBadge'
-import { BILLING_STATUS, FILTROS_FATURAMENTO } from '../../lib/billing-status.js'
+import { BILLING_STATUS, FILTROS_FATURAMENTO, STATUS_PENDENTES } from '../../lib/billing-status.js'
 import { buscarOutraEmpresa, invalidarApontamentos } from '../lib/apontamentosCache'
 import { semDescricao } from '../lib/semDescricao'
 import { sobrepoe, faixaHorario } from '../lib/horasConflito'
@@ -140,6 +140,7 @@ export default function TimeEntries() {
 
   useEffect(() => { fetchAll() }, [activeCompany, filterMonth, filterYear])
   useEffect(() => { setFilterClient('') }, [activeCompany, filterMonth])
+  useEffect(() => { setFiltroFaturamento('') }, [activeCompany, filterMonth, filterYear])
 
   // Fecha o modal ao trocar de empresa. Sem isso, editar um lançamento da
   // Lumen e trocar para Imperium antes de salvar enviava o id da Lumen com o
@@ -474,11 +475,11 @@ export default function TimeEntries() {
   const totalVictor = filteredEntries.reduce((s, e) => s + (parseFloat(e.victor_share) || 0), 0)
   const totalFab = filteredEntries.reduce((s, e) => s + (parseFloat(e.fabricio_share) || 0), 0)
   const totalHoras = filteredEntries.reduce((s, e) => s + (parseFloat(e.hours) || 0), 0)
-  // "Faturado" = qualquer situação com fatura (com ou sem NFS-e, inclusive NF cancelada).
-  const horasNaoFaturadas = filteredEntries
-    .filter(e => (e.billing_status || BILLING_STATUS.NAO_FATURADO) === BILLING_STATUS.NAO_FATURADO)
+  // Pendente = sem fatura ou com NF cancelada sem reemissão (STATUS_PENDENTES).
+  const horasPendentes = filteredEntries
+    .filter(e => STATUS_PENDENTES.has(e.billing_status || BILLING_STATUS.NAO_FATURADO))
     .reduce((s, e) => s + (parseFloat(e.hours) || 0), 0)
-  const horasFaturadas = totalHoras - horasNaoFaturadas
+  const horasFaturadas = totalHoras - horasPendentes
   const totalBruto = filteredEntries.reduce((s, e) => s + (parseFloat(e.gross_value) || 0), 0)
   // Imposto e líquido vêm GRAVADOS no apontamento (lib/time-entry-calc.js) — não
   // recalcular aqui. Lançamento antigo sem net_value cai em bruto − imposto.
@@ -670,7 +671,7 @@ export default function TimeEntries() {
         <div className="bg-surface shadow-sm dark:shadow-none border border-border rounded-xl p-4">
           <p className="text-muted text-xs mb-1">Total horas</p>
           <p className="text-text text-xl font-bold">{decimalToHHMM(totalHoras)}</p>
-          <p className="text-subtle text-xs mt-1">Não faturado: <span className="text-text-3 font-mono">{decimalToHHMM(horasNaoFaturadas)}</span></p>
+          <p className="text-subtle text-xs mt-1">Pendente: <span className="text-text-3 font-mono">{decimalToHHMM(horasPendentes)}</span></p>
           <p className="text-subtle text-xs">Faturado: <span className="text-text-3 font-mono">{decimalToHHMM(horasFaturadas)}</span></p>
           <p className="text-subtle text-xs mt-1">Bruto: <span className="text-text-3">{fmt(totalBruto)}</span></p>
           {totalImposto > 0 && (
