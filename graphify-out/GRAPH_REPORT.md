@@ -1,7 +1,7 @@
 # Graph Report - gestao_serv  (2026-12-02)
 
 ## Corpus Check
-- 184 files · ~513,762 words
+- 184 files · ~514,073 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
@@ -10,7 +10,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `aa54f79d`
+- Built from commit: `b59b09b8`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -198,7 +198,7 @@ Nodes (23): assinaturaConfere(), config, EVENTO_DE, handler(), lerCorpoCru(), MA
 
 ### Community 20 - "dependencies"
 Cohesion: 0.12
-Nodes (17): axios, dotenv, @neondatabase/serverless, node-forge, nodemailer, dependencies, axios, dotenv (+9 more)
+Nodes (17): axios, imap-simple, @neondatabase/serverless, node-forge, nodemailer, dependencies, axios, imap-simple (+9 more)
 
 ### Community 22 - "Billing.jsx"
 Cohesion: 0.15

@@ -295,6 +295,10 @@ export default async function handler(req, res) {
              EXISTS (SELECT 1 FROM invoices i WHERE te.id = ANY(i.time_entry_ids)) AS faturado,
              fa.id AS invoice_id, fa.invoice_number, fa.status AS invoice_status,
              fa.billing_type AS invoice_billing_type,
+             -- require_nf: a fatura é a fonte da verdade (congelada na emissão); o
+             -- contrato só responde se ela faltar. Nulo em tudo = exige NF.
+             fa.require_nf AS invoice_require_nf, ct.require_nf AS contract_require_nf,
+             COALESCE(fa.require_nf, ct.require_nf, fa.contrato_require_nf, true) AS requer_nf,
              nf.status AS nfse_status, nf.nfse_number AS nfse_numero, nf.chave_acesso AS nfse_chave,
              nf.submitted_at AS nfse_data_transmissao, nf.approved_at AS nfse_data_autorizacao,
              nf.error_message AS nfse_erro
@@ -302,7 +306,8 @@ export default async function handler(req, res) {
       LEFT JOIN clients c ON c.id = te.client_id
       LEFT JOIN contracts ct ON ct.id = te.contract_id
       LEFT JOIN LATERAL (
-        SELECT i.id, i.invoice_number, i.status, i.billing_type
+        SELECT i.id, i.invoice_number, i.status, i.billing_type, i.require_nf,
+               (SELECT c2.require_nf FROM contracts c2 WHERE c2.id = i.contract_id) AS contrato_require_nf
         FROM invoices i
         WHERE i.company_id = te.company_id
           AND (te.id = ANY(i.time_entry_ids)

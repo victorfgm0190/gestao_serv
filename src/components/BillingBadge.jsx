@@ -11,6 +11,8 @@ const ESTILO = {
   verde: 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-500/30',
   vermelho: 'bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-300 border-red-300 dark:border-red-500/30',
   cancelada: 'bg-surface-2 text-muted border-border-stronger line-through',
+  // Situação concluída sem nota: verde apagado, sem chamar atenção como pendência.
+  dispensada: 'bg-surface-2 text-emerald-700/80 dark:text-emerald-400/70 border-emerald-200 dark:border-emerald-500/20',
 }
 
 // Data/hora no fuso de São Paulo — o instante vem do banco, não da máquina.
@@ -25,7 +27,8 @@ function dataHoraBR(v) {
 function descreverFaturamento(e) {
   const st = e?.billing_status || BILLING_STATUS.NAO_FATURADO
   if (st === BILLING_STATUS.NAO_FATURADO) {
-    return { rotulo: '—', estilo: ESTILO.cinza, dica: 'Não faturado', temNf: false }
+    const dica = e?.requer_nf === false ? 'Não faturado · contrato sem NF' : 'Não faturado'
+    return { rotulo: '—', estilo: ESTILO.cinza, dica, temNf: false }
   }
   const fatura = e.invoice_number ? `Fatura nº ${e.invoice_number}` : `Fatura #${e.invoice_id}`
   const linhas = [fatura]
@@ -41,6 +44,10 @@ function descreverFaturamento(e) {
     rotulo = 'NF erro'
     estilo = ESTILO.vermelho
     if (e.nfse_erro) linhas.push(`Erro: ${e.nfse_erro}`)
+  } else if (st === BILLING_STATUS.NF_DISPENSADA) {
+    rotulo = 'Sem NF'
+    estilo = ESTILO.dispensada
+    linhas.push('Contrato não requer NF')
   } else if (st === BILLING_STATUS.NF_CANCELADA) {
     rotulo = 'NF cancelada'
     estilo = ESTILO.cancelada

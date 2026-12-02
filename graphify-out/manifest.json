@@ -90,8 +90,8 @@
     "semantic_hash": ""
   },
   "api/time-entries.js": {
-    "mtime": 1796218912.9056804,
-    "ast_hash": "feb47326a646735938124b2a0724ad22",
+    "mtime": 1796220841.6641545,
+    "ast_hash": "78529518e21df83c2c23575b6a9b6e2a",
     "semantic_hash": ""
   },
   "package.json": {
@@ -250,8 +250,8 @@
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1796219040.586728,
-    "ast_hash": "70802804aef43bc7f7edebb7f779ab34",
+    "mtime": 1796220857.9260862,
+    "ast_hash": "6dd84ddaf00438d737df51002fced186",
     "semantic_hash": ""
   },
   "README.md": {
@@ -940,18 +940,18 @@
     "semantic_hash": ""
   },
   "lib/billing-status.js": {
-    "mtime": 1796219421.337358,
-    "ast_hash": "9fa65b50de750922f0db6cfe8fd94fa7",
+    "mtime": 1796220830.7519176,
+    "ast_hash": "783d7af78cf5ba7d7999c0181cc4a1e4",
     "semantic_hash": ""
   },
   "lib/billing-status.test.js": {
-    "mtime": 1796219428.9793699,
-    "ast_hash": "6a4383b1bf3cef18eb4cad2dcf566192",
+    "mtime": 1796220841.5626879,
+    "ast_hash": "a8b0d6c41375f667537d502effd9a9b1",
     "semantic_hash": ""
   },
   "src/components/BillingBadge.jsx": {
-    "mtime": 1796219008.7126577,
-    "ast_hash": "f5bb3ff6735deeeb27565aa60bed42f8",
+    "mtime": 1796220857.6678696,
+    "ast_hash": "caac8503d4056b59af0e2be7ecf0c292",
     "semantic_hash": ""
   }
 }
