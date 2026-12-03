@@ -130,8 +130,8 @@
     "semantic_hash": ""
   },
   "src/pages/Billing.jsx": {
-    "mtime": 1796335386.2782075,
-    "ast_hash": "68260d17351a9a7f9cd8dbe573ba864a",
+    "mtime": 1796336473.2623758,
+    "ast_hash": "8f069a754859e698b4aca2286d1c9016",
     "semantic_hash": ""
   },
   "src/pages/Clientes.jsx": {
@@ -965,13 +965,13 @@
     "semantic_hash": ""
   },
   "lib/billing-pending.js": {
-    "mtime": 1796335289.3436494,
-    "ast_hash": "9ad738bc85c4483252dd3e487927c26e",
+    "mtime": 1796336462.320108,
+    "ast_hash": "b8924eec8d0ffba1b610ac2488878a69",
     "semantic_hash": ""
   },
   "lib/billing-pending.test.js": {
-    "mtime": 1796335356.5414824,
-    "ast_hash": "27aaf7f9df21e0a6506a46dbd93c964d",
+    "mtime": 1796336445.904315,
+    "ast_hash": "2c190ed3571992fa2f764c6402bb7c9d",
     "semantic_hash": ""
   },
   "lib/contract-avulso.js": {

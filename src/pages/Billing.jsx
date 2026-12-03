@@ -5,8 +5,8 @@ import CopyButton from '../components/CopyButton'
 import NFSeEmitirModal from '../components/NFSeEmitirModal'
 import { todayBR } from '../lib/dateUtils'
 import { PARAMS_PADRAO, parametrosFiscais, proLaboreDoMes } from '../../lib/taxCalc.js'
-import { faturaPelaAgenda } from '../../lib/contract-rule.js'
-import { ORDEM_ORIGENS, ROTULO_ORIGEM, totaisDoPeriodo } from '../../lib/billing-pending.js'
+import { faturaPelaAgenda, brl } from '../../lib/contract-rule.js'
+import { ORDEM_ORIGENS, ROTULO_ORIGEM, totaisDoPeriodo, somaPendentes } from '../../lib/billing-pending.js'
 import { statusFaturamento, grupoDoStatus, GRUPO_FATURAMENTO } from '../../lib/billing-status.js'
 import { ehAvulso, valorDoMes } from '../../lib/contract-avulso.js'
 import { contratoSelecionavel } from '../../lib/contract-end.js'
@@ -369,7 +369,7 @@ export default function Billing() {
         body: JSON.stringify({ company_id: 1, faturamento_medio_mensal }),
       })
       if (up.ok) {
-        const fmtBR = v => `R$ ${parseFloat(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+        const fmtBR = v => brl(parseFloat(v))
         const pct = (params.prolabore_percentual * 100).toFixed(params.prolabore_percentual * 100 % 1 === 0 ? 0 : 2)
         const noPiso = prolabore === params.prolabore_minimo
         setFiscalInfo(
@@ -415,7 +415,7 @@ export default function Billing() {
       autoUpdateFiscalSettings(contractForm.emission_date)
       if (data.breakdown) {
         const b = data.breakdown
-        alert(`Fatura ${isEdit ? 'atualizada' : 'gerada'}!\n\nA Receber: R$ ${parseFloat(b.invoice_value).toFixed(2)}\n\nVictor serviço: R$ ${parseFloat(b.victor_service).toFixed(2)}\nVictor lucro: R$ ${parseFloat(b.victor_profit).toFixed(2)}\nVictor imposto NF: R$ ${parseFloat(b.victor_tax_diff||0).toFixed(2)}\nVictor TOTAL: R$ ${parseFloat(b.victor_total).toFixed(2)}\nFabrício TOTAL: R$ ${parseFloat(b.fabricio_total).toFixed(2)}`)
+        alert(`Fatura ${isEdit ? 'atualizada' : 'gerada'}!\n\nA Receber: ${fmt(b.invoice_value)}\n\nVictor serviço: ${fmt(b.victor_service)}\nVictor lucro: ${fmt(b.victor_profit)}\nVictor imposto NF: ${fmt(b.victor_tax_diff||0)}\nVictor TOTAL: ${fmt(b.victor_total)}\nFabrício TOTAL: ${fmt(b.fabricio_total)}`)
       }
     } else {
       alert('Erro: ' + (data.error || 'Falha'))
@@ -445,8 +445,8 @@ export default function Billing() {
       autoUpdateFiscalSettings(agendaForm.emission_date)
       if (data.breakdown) {
         const b = data.breakdown
-        const unid = b.cobranca?.tipo === 'diaria' ? `\nDiárias: ${b.cobranca.unidades} × R$ ${parseFloat(b.cobranca.valor_unitario).toFixed(2)}` : b.cobranca?.tipo === 'projeto' ? '\nFixo mensal' : ''
-        alert(`Fatura ${isEdit ? 'atualizada' : 'gerada'}!\n\nTotal horas: ${b.total_hours?.toFixed(2)}h${unid}\nNF: R$ ${parseFloat(b.invoice_value).toFixed(2)}\nImposto: R$ ${parseFloat(b.tax_amount).toFixed(2)}\n\nVictor serviço: R$ ${parseFloat(b.victor_service).toFixed(2)}\nVictor lucro: R$ ${parseFloat(b.victor_profit).toFixed(2)}\nVictor TOTAL: R$ ${parseFloat(b.victor_total).toFixed(2)}\nFabrício TOTAL: R$ ${parseFloat(b.fabricio_total).toFixed(2)}`)
+        const unid = b.cobranca?.tipo === 'diaria' ? `\nDiárias: ${b.cobranca.unidades} × ${fmt(b.cobranca.valor_unitario)}` : b.cobranca?.tipo === 'projeto' ? '\nFixo mensal' : ''
+        alert(`Fatura ${isEdit ? 'atualizada' : 'gerada'}!\n\nTotal horas: ${b.total_hours?.toFixed(2)}h${unid}\nNF: ${fmt(b.invoice_value)}\nImposto: ${fmt(b.tax_amount)}\n\nVictor serviço: ${fmt(b.victor_service)}\nVictor lucro: ${fmt(b.victor_profit)}\nVictor TOTAL: ${fmt(b.victor_total)}\nFabrício TOTAL: ${fmt(b.fabricio_total)}`)
       }
     } else {
       alert('Erro: ' + (data.error || 'Falha'))
@@ -559,7 +559,8 @@ export default function Billing() {
     setShowAgendaModal(true)
   }
 
-  const fmt = v => v != null ? `R$ ${parseFloat(v).toFixed(2).replace('.',',')}` : '-'
+  // R$ 11.593,00 — brl() de lib/contract-rule.js, sem Intl (runtime sem ICU cai no formato inglês).
+  const fmt = v => v != null ? brl(parseFloat(v)) : '-'
   const STATUS_COLORS = { pendente:'bg-yellow-100 dark:bg-yellow-500/20 text-yellow-700 dark:text-yellow-400', recebido:'bg-green-100 dark:bg-green-500/20 text-green-700 dark:text-green-400' }
 
   // Filtros de mês (0 = todos) e cliente aplicados no frontend
@@ -622,11 +623,11 @@ export default function Billing() {
           </span>{' '}
           do faturamento, piso de{' '}
           <span className="text-text-3">
-            R$ {fiscalParams.prolabore_minimo.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            {brl(fiscalParams.prolabore_minimo)}
           </span>
           {' '}· honorários{' '}
           <span className="text-text-3">
-            R$ {fiscalParams.honorarios_mensal.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            {brl(fiscalParams.honorarios_mensal)}
           </span>
         </p>
       )}
@@ -669,15 +670,33 @@ export default function Billing() {
           <div key={k} className="bg-surface shadow-sm dark:shadow-none border border-border rounded-xl p-4" title={k === 'liquido' ? 'Valor NF − imposto, das três origens (faturado + a faturar).' : 'Valor NF do período: faturado + a faturar.'}>
             <p className="text-muted text-xs font-medium uppercase tracking-wider">{label}</p>
             <p className="text-text text-xl font-bold mt-1">{fmt(totais[k].total)}</p>
-            <p className={`text-xs mt-1 ${totais[k].a_faturar > 0 ? 'text-sky-700 dark:text-sky-400' : 'text-subtle'}`}>a faturar: {fmt(totais[k].a_faturar)}</p>
+            <div className="flex items-baseline justify-between gap-2 mt-1 text-xs flex-wrap">
+              <span className={totais[k].a_faturar > 0 ? 'text-sky-700 dark:text-sky-400' : 'text-subtle'}>a faturar: {fmt(totais[k].a_faturar)}</span>
+              {k === 'liquido'
+                ? <span className="text-muted" title={`Bruto do período: ${fmt(totais.liquido.bruto_total)}`}>bruto: {fmt(totais.liquido.bruto_a_faturar)}</span>
+                : <span className="text-green-700 dark:text-green-400" title={`Total do período líquido: ${fmt(totais[k].liquido_total)}`}>líquido: {fmt(totais[k].liquido_a_faturar)}</span>}
+            </div>
           </div>
         ))}
       </div>
 
       <div className="mb-8">
-        <div className="flex items-center gap-2 mb-3">
+        <div className="flex items-center gap-2 mb-3 flex-wrap">
           <h3 className="text-lg font-semibold text-text">A faturar</h3>
           {!pendingLoading && <span className="text-subtle text-xs">{filteredPending.length} {filteredPending.length === 1 ? 'item' : 'itens'}</span>}
+          {/* Soma só dos itens visíveis (respeita o filtro de cliente). */}
+          {!pendingLoading && !pendingError && filteredPending.length > 0 && (() => {
+            const soma = somaPendentes(filteredPending)
+            return (
+              <div className="ml-auto flex items-baseline gap-2 text-sm flex-wrap">
+                <span className="text-muted">Total faturamento <span className="text-text">{fmt(soma.bruto)}</span></span>
+                <span className="text-faint">·</span>
+                <span className="text-muted">Impostos <span className="text-red-700 dark:text-red-400">-{fmt(soma.imposto)}</span></span>
+                <span className="text-faint">·</span>
+                <span className="text-muted">Total líquido <span className="text-green-700 dark:text-green-400 font-bold">{fmt(soma.liquido)}</span></span>
+              </div>
+            )
+          })()}
         </div>
         {pendingLoading ? <div className="text-subtle text-sm">Calculando pendências...</div>
           : pendingError ? <div className="text-red-700 dark:text-red-400 text-sm">Não foi possível calcular as pendências: {pendingError}</div>
@@ -1128,7 +1147,7 @@ export default function Billing() {
                 // conhecia diária nem fixo mensal, e prévia divergindo da gravação é o
                 // bug clássico desta tela.
                 const b = agendaPreview.breakdown
-                const fmt = v => `R$ ${parseFloat(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})}`
+                const fmt = v => brl(parseFloat(v||0))
                 const cob = b?.cobranca
                 const liquido = !!cob?.valor_liquido
                 const bruto = parseFloat(b?.contract_value) || 0
