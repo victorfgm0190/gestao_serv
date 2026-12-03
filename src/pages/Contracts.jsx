@@ -3,6 +3,7 @@ import { useOutletContext, Link } from 'react-router-dom'
 import { rotuloDaRegra, camposDaRegra, divergenciasDaRegra, faturaPelaAgenda, brl } from '../../lib/contract-rule.js'
 import { valoresDaRegra, nfOverride, nfAutomatica, tipoDaRegra } from '../../lib/billing-type.js'
 import { resumoDoAvulso, valorDoContratoObrigatorio } from '../../lib/contract-avulso.js'
+import { contratoEncerrado, fimDoContrato, fimPadrao, rotuloMes, mesesAvulsoAposFim, conflitoDoFim } from '../../lib/contract-end.js'
 
 const months = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez']
 
@@ -57,6 +58,10 @@ export default function Contracts() {
   const [scheduleYear, setScheduleYear] = useState(new Date().getFullYear())
   // Anos que já tinham calendário ao abrir: salvar os reenvia mesmo se esvaziados.
   const [scheduleYearsOrig, setScheduleYearsOrig] = useState([])
+  // Encerramento: último mês cobrado + motivo, no rodapé do modal de edição.
+  const [fimForm, setFimForm] = useState({ month: 1, year: new Date().getFullYear(), reason: '' })
+  const [encerrando, setEncerrando] = useState(false)
+  const [mostrarEncerrados, setMostrarEncerrados] = useState(false)
   const [monthForm, setMonthForm] = useState({
     contract_id: '', client_id: '', month: new Date().getMonth() + 1,
     year: new Date().getFullYear(), invoice_value: '', notes: '',
@@ -216,7 +221,9 @@ export default function Contracts() {
         ? { ...form, contract_value: installmentsTotal, victor_fixed: 0 }
         : modoAgenda ? { ...form, ...camposDaRegra(regraSelecionada, form), billing_type: form.billing_type } : form
       const method = editContract ? 'PATCH' : 'POST'
-      const body = editContract ? { id: editContract.id, ...payload, is_active: true } : { ...payload, company_id: activeCompany.id }
+      // Sem is_active na edição: o PATCH preserva a coluna. Antes ia `true` fixo, o que
+      // reativaria em silêncio um contrato encerrado. Encerrar/reativar têm ação própria.
+      const body = editContract ? { id: editContract.id, ...payload } : { ...payload, company_id: activeCompany.id }
       const res = await fetch('/api/contracts', { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       const data = await res.json().catch(() => ({}))
       // ⚠️ Status primeiro. Antes, na edição, `editContract.id` sempre existia e um
@@ -289,8 +296,50 @@ export default function Contracts() {
     setSchedule(sch)
     setScheduleYearsOrig([...new Set(sch.map(x => x.year))])
     setScheduleYear(new Date().getFullYear())
+    const hoje = new Date()
+    const padrao = fimPadrao(c.ultima_fatura, { y: hoje.getFullYear(), m: hoje.getMonth() + 1 })
+    setFimForm({ month: padrao.m, year: padrao.y, reason: '' })
     setErroContrato('')
     setShowModal(true)
+  }
+
+  async function encerrarContrato() {
+    const c = editContract
+    if (!c || encerrando) return
+    const fim = { y: Number(fimForm.year), m: Number(fimForm.month) }
+    const conflito = conflitoDoFim(fim, c.ultima_fatura)
+    if (conflito) { setErroContrato(conflito.erro); return }
+    const remover = c.billing_type === 'avulso' ? mesesAvulsoAposFim(c.schedule, fim) : []
+    const msgAvulso = remover.length
+      ? `\n\n${remover.length} ${remover.length === 1 ? 'mês marcado' : 'meses marcados'} no calendário depois desse mês e sem fatura ${remover.length === 1 ? 'será removido' : 'serão removidos'}: ${remover.map(r => rotuloMes(r.year, r.month)).join(', ')}.`
+      : ''
+    if (!confirm(`Encerrar ${c.name}? Último mês cobrado: ${rotuloMes(fim.y, fim.m)}. Pendências após esse mês deixam de aparecer.${msgAvulso}`)) return
+    setEncerrando(true)
+    setErroContrato('')
+    try {
+      const r = await fetch('/api/contracts?action=encerrar', {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: c.id, end_month: fim.m, end_year: fim.y, end_reason: fimForm.reason }),
+      })
+      const d = await r.json().catch(() => ({}))
+      if (!r.ok) { setErroContrato(`Não foi possível encerrar: ${d.error || `HTTP ${r.status}`}`); return }
+      setShowModal(false)
+      setEditContract(null)
+      fetchAll()
+    } catch {
+      setErroContrato('Erro de conexão ao encerrar o contrato.')
+    } finally {
+      setEncerrando(false)
+    }
+  }
+
+  async function reativarContrato(c) {
+    if (!confirm(`Reativar ${c.name}? Ele volta a gerar pendências mensais e a aparecer nos lançamentos.`)) return
+    const r = await fetch('/api/contracts?action=reativar', {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: c.id }),
+    })
+    if (!r.ok) { const d = await r.json().catch(() => ({})); alert(`Não foi possível reativar: ${d.error || `HTTP ${r.status}`}`) }
+    fetchAll()
   }
 
   function openMonth(c) {
@@ -442,6 +491,40 @@ export default function Contracts() {
           <div className="text-center py-8 text-faint"><p>Nenhum contrato ativo.</p></div>
         )}
       </div>
+
+      {/* Contratos encerrados: histórico preservado; recolhido por padrão. */}
+      {contracts.some(contratoEncerrado) && (
+        <div className="mb-8">
+          <button onClick={() => setMostrarEncerrados(v => !v)} className="text-muted text-xs uppercase tracking-wider mb-3 hover:text-text">
+            {mostrarEncerrados ? '▾' : '▸'} Contratos encerrados ({contracts.filter(contratoEncerrado).length})
+          </button>
+          {mostrarEncerrados && (
+            <div className="space-y-2">
+              {contracts.filter(contratoEncerrado).map(c => {
+                const fim = fimDoContrato(c)
+                return (
+                  <div key={c.id} className="bg-surface shadow-sm dark:shadow-none border border-border rounded-xl p-4 opacity-80">
+                    <div className="flex items-start justify-between gap-4">
+                      <div>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <p className="text-text-3 font-semibold">{c.name}</p>
+                          <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${(BILLING_BADGE[c.billing_type] || BILLING_BADGE.mensal).cls}`}>{(BILLING_BADGE[c.billing_type] || BILLING_BADGE.mensal).label}</span>
+                          <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-surface-3 text-muted" title={c.ended_at ? `Encerrado no sistema em ${new Date(c.ended_at).toLocaleDateString('pt-BR')}` : undefined}>
+                            Encerrado em {rotuloMes(fim.y, fim.m)}
+                          </span>
+                        </div>
+                        <p className="text-indigo-700 dark:text-indigo-400 text-sm">{c.client_name}</p>
+                        {c.end_reason && <p className="text-subtle text-xs mt-1">Motivo: {c.end_reason}</p>}
+                      </div>
+                      <button onClick={() => reativarContrato(c)} className="px-3 py-1 bg-surface-3 hover:bg-surface-4 text-text rounded-lg text-xs shrink-0">Reativar</button>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Lançamentos mensais */}
       <div className="flex items-center gap-4 mb-4">
@@ -811,6 +894,28 @@ export default function Contracts() {
                 <textarea placeholder="Observações" value={form.notes} onChange={e=>setForm(f=>({...f,notes:e.target.value}))} rows={2} className="w-full bg-surface-2 border border-border-strong rounded-lg px-3 py-2 text-text text-sm placeholder-subtle focus:outline-none focus:border-blue-500 resize-none"/>
               </div>
             </div>
+            {editContract && !contratoEncerrado(editContract) && (
+              <div className="mt-5 border-t border-border pt-4 space-y-2">
+                <p className="text-muted text-xs font-medium uppercase tracking-wider">Encerrar contrato</p>
+                <p className="text-subtle text-[11px]">Nada é apagado: faturas e OS ficam. Depois do último mês cobrado o contrato deixa de gerar pendência e sai dos lançamentos novos.</p>
+                <div className="flex items-end gap-2">
+                  <div className="flex flex-col gap-1">
+                    <label className="text-xs text-muted font-medium">Último mês cobrado</label>
+                    <div className="flex gap-2">
+                      <select value={fimForm.month} onChange={e => setFimForm(f => ({ ...f, month: parseInt(e.target.value) }))} className="bg-surface-2 border border-border-strong rounded-lg px-2 py-1.5 text-text text-sm focus:outline-none focus:border-blue-500">
+                        {months.map((m, i) => <option key={i} value={i + 1}>{m}</option>)}
+                      </select>
+                      <input type="number" value={fimForm.year} onChange={e => setFimForm(f => ({ ...f, year: parseInt(e.target.value) || f.year }))} className="w-20 bg-surface-2 border border-border-strong rounded-lg px-2 py-1.5 text-text text-sm focus:outline-none focus:border-blue-500"/>
+                    </div>
+                  </div>
+                  <input placeholder="Motivo (opcional)" value={fimForm.reason} onChange={e => setFimForm(f => ({ ...f, reason: e.target.value }))} className="flex-1 min-w-0 bg-surface-2 border border-border-strong rounded-lg px-3 py-1.5 text-text text-sm placeholder-subtle focus:outline-none focus:border-blue-500"/>
+                  <button type="button" onClick={encerrarContrato} disabled={encerrando} className="px-3 py-1.5 bg-red-600 hover:bg-red-500 disabled:opacity-50 text-white rounded-lg text-sm font-medium shrink-0">{encerrando ? 'Encerrando...' : 'Encerrar'}</button>
+                </div>
+                {editContract.ultima_fatura && (
+                  <p className="text-subtle text-[11px]">Última fatura deste contrato: {rotuloMes(Math.floor(editContract.ultima_fatura / 100), editContract.ultima_fatura % 100)} — o fim não pode ser anterior a ela.</p>
+                )}
+              </div>
+            )}
             {erroContrato && (
               <p className="mt-3 text-red-700 dark:text-red-400 text-xs bg-red-50 dark:bg-red-500/10 border border-red-300 dark:border-red-500/30 rounded-lg px-3 py-2">{erroContrato}</p>
             )}

@@ -9,6 +9,7 @@ import { buscarOutraEmpresa, invalidarApontamentos } from '../lib/apontamentosCa
 import { semDescricao } from '../lib/semDescricao'
 import { sobrepoe, faixaHorario } from '../lib/horasConflito'
 import { calcular } from '../../lib/time-entry-calc.js'
+import { contratoSelecionavel } from '../../lib/contract-end.js'
 import { tipoDaRegra, valoresDaRegra, chaveData, cotaDaDiaria, ROTULO_COBRANCA } from '../../lib/billing-type.js'
 
 const BADGE_COBRANCA = {
@@ -259,6 +260,17 @@ export default function TimeEntries() {
   // saía do errado. `clientContracts` é a lista carregada ao escolher o cliente;
   // `contracts` (a empresa inteira) cobre o instante em que openEdit ainda não a
   // resolveu.
+  // Opções do seletor: só contratos que aceitam lançamento novo (o GET ?client_id já
+  // traz só os ativos). Editando uma OS de contrato encerrado, o dela entra com
+  // "(encerrado)" — sem ele o select ficaria vazio e o vínculo se perderia ao salvar.
+  const opcoesContrato = (() => {
+    const lista = clientContracts.filter(contratoSelecionavel)
+    const atual = form.contract_id && !lista.some(c => String(c.id) === String(form.contract_id))
+      ? contracts.find(c => String(c.id) === String(form.contract_id))
+      : null
+    return atual ? [...lista, atual] : lista
+  })()
+
   function contratoSelecionado(f) {
     const id = f?.contract_id
     if (!id) return null
@@ -769,11 +781,11 @@ export default function TimeEntries() {
                 {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
               <div className="flex flex-col gap-1">
-                <select value={form.contract_id} onChange={e=>onContractChange(e.target.value)} disabled={!form.client_id || contractsLoading || clientContracts.length === 0} className="w-full bg-surface-2 border border-border-strong rounded-lg px-3 py-2 text-text text-sm focus:outline-none focus:border-blue-500 disabled:opacity-50">
+                <select value={form.contract_id} onChange={e=>onContractChange(e.target.value)} disabled={!form.client_id || contractsLoading || opcoesContrato.length === 0} className="w-full bg-surface-2 border border-border-strong rounded-lg px-3 py-2 text-text text-sm focus:outline-none focus:border-blue-500 disabled:opacity-50">
                   <option value="">{contractsLoading ? 'Carregando contratos...' : 'Selecione o contrato'}</option>
-                  {clientContracts.map(ct => (
+                  {opcoesContrato.map(ct => (
                     <option key={ct.id} value={ct.id}>
-                      {ct.name} — {(() => { const r = regraDoContrato(ct); return r ? ROTULO_COBRANCA[tipoDaRegra(r)] : (ct.billing_type === 'hora' ? 'Por hora' : ct.billing_type === 'dia' ? 'Por dia' : 'Fixo/Mensal') })()}
+                      {ct.name} — {(() => { const r = regraDoContrato(ct); return r ? ROTULO_COBRANCA[tipoDaRegra(r)] : (ct.billing_type === 'hora' ? 'Por hora' : ct.billing_type === 'dia' ? 'Por dia' : 'Fixo/Mensal') })()}{contratoSelecionavel(ct) ? '' : ' (encerrado)'}
                     </option>
                   ))}
                 </select>

@@ -9,6 +9,7 @@ import { faturaPelaAgenda } from '../../lib/contract-rule.js'
 import { ORDEM_ORIGENS, ROTULO_ORIGEM, totaisDoPeriodo } from '../../lib/billing-pending.js'
 import { statusFaturamento, grupoDoStatus, GRUPO_FATURAMENTO } from '../../lib/billing-status.js'
 import { ehAvulso, valorDoMes } from '../../lib/contract-avulso.js'
+import { contratoSelecionavel } from '../../lib/contract-end.js'
 
 const months = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez']
 
@@ -824,7 +825,9 @@ export default function Billing() {
               <select value={contractForm.contract_id} onChange={e=>onSelectContract(e.target.value)} disabled={!!editInvoice} className="w-full bg-surface-2 border border-border-strong rounded-lg px-3 py-2 text-text text-sm focus:outline-none focus:border-blue-500 disabled:opacity-50">
                 <option value="">Selecione o contrato</option>
                 {/* Só fixos e por projeto: hora/diária são faturados pela Agenda (lib/contract-rule.js). */}
-                {contracts.filter(c=>c.is_active && !faturaPelaAgenda(c)).map(c=><option key={c.id} value={c.id}>{c.name} — {c.client_name}</option>)}
+                {/* Encerrado não entra em fatura nova (os meses até o fim saem pelo "A faturar");
+                    na edição, o contrato da própria fatura continua listado. */}
+                {contracts.filter(c => !faturaPelaAgenda(c) && (contratoSelecionavel(c) || String(c.id) === String(contractForm.contract_id))).map(c=><option key={c.id} value={c.id}>{c.name} — {c.client_name}{contratoSelecionavel(c) ? '' : ' (encerrado)'}</option>)}
               </select>
               {(() => {
                 const c = contracts.find(x => String(x.id) === String(contractForm.contract_id))
@@ -1038,13 +1041,16 @@ export default function Billing() {
                 {clients.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
               {agendaForm.client_id && (() => {
-                const doCliente = contracts.filter(c => String(c.client_id) === String(agendaForm.client_id))
+                // Encerrado/inativo só aparece se já for o contrato desta fatura. As OS dele
+                // continuam faturáveis sem escolher contrato (ele é derivado das OS).
+                const doCliente = contracts.filter(c => String(c.client_id) === String(agendaForm.client_id)
+                  && (contratoSelecionavel(c) || String(c.id) === String(agendaForm.contract_id)))
                 const selected = doCliente.find(x => String(x.id) === String(agendaForm.contract_id))
                 return (
                   <>
                     <select value={agendaForm.contract_id} onChange={e=>setAgendaForm(f=>({...f,contract_id:e.target.value}))} className="w-full bg-surface-2 border border-border-strong rounded-lg px-3 py-2 text-text text-sm focus:outline-none focus:border-blue-500">
                       <option value="">Selecione o contrato</option>
-                      {doCliente.map(c=><option key={c.id} value={c.id}>{c.name} — {c.billing_type === 'hora' ? 'Por hora' : c.billing_type === 'dia' ? 'Por dia' : 'Fixo/Mensal'}</option>)}
+                      {doCliente.map(c=><option key={c.id} value={c.id}>{c.name} — {c.billing_type === 'hora' ? 'Por hora' : c.billing_type === 'dia' ? 'Por dia' : 'Fixo/Mensal'}{contratoSelecionavel(c) ? '' : ' (encerrado)'}</option>)}
                     </select>
                     {selected && selected.cnpj && (
                       <div className="flex items-center gap-2 text-xs bg-surface-2/50 rounded-lg px-3 py-2">

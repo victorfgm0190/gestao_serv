@@ -11,6 +11,61 @@ import { requireAuth } from '../lib/auth.js'
 // regra financeira, recebível e apuração.
 import { camposDoContrato, patchDoContrato, tomadorId } from '../lib/contract-fields.js'
 import { normalizarMeses, conflitoComFaturados } from '../lib/contract-avulso.js'
+import { fimDoBody, conflitoDoFim, chaveMes } from '../lib/contract-end.js'
+
+const MIGRAR_FIM = 'Encerramento de contrato ainda não migrado: rode POST /api/admin?action=migrate-contract-end.'
+
+// PATCH ?action=encerrar { id, end_month, end_year, end_reason? }
+// Grava o último mês cobrável, ended_at e is_active=false. Nada é apagado — exceto, no
+// avulso, os meses do calendário DEPOIS do fim e SEM fatura (faturados nunca saem).
+// Fim antes da última fatura do contrato → 409.
+async function encerrar(sql, req, res) {
+  const { id, end_reason } = req.body || {}
+  if (!id) return res.status(400).json({ error: 'id é obrigatório.' })
+  const b = fimDoBody(req.body)
+  if (b.erro) return res.status(400).json({ error: b.erro })
+  const ct = await sql`SELECT id, billing_type FROM contracts WHERE id = ${id} LIMIT 1`
+  if (!ct.length) return res.status(404).json({ error: 'Contrato não encontrado' })
+  const u = await sql`SELECT MAX(year * 100 + month) AS ultima FROM invoices WHERE contract_id = ${id}`
+  const conflito = conflitoDoFim(b.fim, u[0]?.ultima)
+  if (conflito) return res.status(409).json({ error: conflito.erro, month: conflito.ultima.m, year: conflito.ultima.y })
+
+  const motivo = end_reason == null || String(end_reason).trim() === '' ? null : String(end_reason).trim()
+  const k = chaveMes(b.fim.y, b.fim.m)
+  let removidos = 0
+  if (ct[0].billing_type === 'avulso') {
+    try {
+      const del = await sql`
+        DELETE FROM contract_schedule s
+        WHERE s.contract_id = ${id}
+          AND s.year * 12 + (s.month - 1) > ${k}
+          AND NOT EXISTS (SELECT 1 FROM invoices i
+                          WHERE i.contract_id = s.contract_id AND i.year = s.year AND i.month = s.month)
+        RETURNING s.year, s.month`
+      removidos = del.length
+    } catch (e) {
+      if (e.code !== '42P01') throw e
+    }
+  }
+  const r = await sql`
+    UPDATE contracts SET end_year = ${b.fim.y}, end_month = ${b.fim.m}, end_reason = ${motivo},
+                         ended_at = now(), is_active = false
+    WHERE id = ${id}
+    RETURNING *`
+  return res.status(200).json({ contract: r[0], meses_removidos: removidos })
+}
+
+// PATCH ?action=reativar { id } → limpa o fim e volta a ativo.
+async function reativar(sql, req, res) {
+  const { id } = req.body || {}
+  if (!id) return res.status(400).json({ error: 'id é obrigatório.' })
+  const r = await sql`
+    UPDATE contracts SET end_year = NULL, end_month = NULL, end_reason = NULL, ended_at = NULL, is_active = true
+    WHERE id = ${id}
+    RETURNING *`
+  if (!r.length) return res.status(404).json({ error: 'Contrato não encontrado' })
+  return res.status(200).json({ contract: r[0] })
+}
 
 // Calendário dos contratos avulsos (contract_schedule), com `faturado` = há fatura do
 // contrato naquele mês/ano. Tabela ainda não migrada (42P01) → nenhum calendário.
@@ -78,7 +133,8 @@ export default async function handler(req, res) {
     if (client_id) {
       const contracts = await sql`
         SELECT c.*, cl.name as client_name,
-               ic.name as invoice_client_name, ic.cpf_cnpj as invoice_client_cpf_cnpj
+               ic.name as invoice_client_name, ic.cpf_cnpj as invoice_client_cpf_cnpj,
+               (SELECT MAX(i.year * 100 + i.month) FROM invoices i WHERE i.contract_id = c.id) AS ultima_fatura
         FROM contracts c
         JOIN clients cl ON cl.id = c.client_id
         LEFT JOIN clients ic ON ic.id = c.invoice_client_id
@@ -89,7 +145,8 @@ export default async function handler(req, res) {
     }
     const contracts = await sql`
       SELECT c.*, cl.name as client_name,
-             ic.name as invoice_client_name, ic.cpf_cnpj as invoice_client_cpf_cnpj
+             ic.name as invoice_client_name, ic.cpf_cnpj as invoice_client_cpf_cnpj,
+             (SELECT MAX(i.year * 100 + i.month) FROM invoices i WHERE i.contract_id = c.id) AS ultima_fatura
       FROM contracts c
       JOIN clients cl ON cl.id = c.client_id
       LEFT JOIN clients ic ON ic.id = c.invoice_client_id
@@ -119,6 +176,15 @@ export default async function handler(req, res) {
       `
       return res.status(201).json({ contract: result[0] })
     } catch (error) {
+      return res.status(500).json({ error: error.message })
+    }
+  }
+
+  if (req.method === 'PATCH' && ['encerrar', 'reativar'].includes(req.query?.action)) {
+    try {
+      return req.query.action === 'encerrar' ? await encerrar(sql, req, res) : await reativar(sql, req, res)
+    } catch (error) {
+      if (error.code === '42703') return res.status(503).json({ error: MIGRAR_FIM })
       return res.status(500).json({ error: error.message })
     }
   }

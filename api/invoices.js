@@ -7,6 +7,7 @@ import { faturaPelaAgenda, TIPOS_CONTRATO_AGENDA } from '../lib/contract-rule.js
 import { ORIGENS, ORDEM_ORIGENS, origemDaCobranca, competenciasDoContrato } from '../lib/billing-pending.js'
 import { dataISO } from '../lib/nfse-xml-builder.js'
 import { ehAvulso, valorDoMes, valorProprio, competenciasDoAvulso } from '../lib/contract-avulso.js'
+import { fimDoContrato } from '../lib/contract-end.js'
 import { tipoDaRegra, valoresDaRegra, chaveData, deslocamentoBruto, ROTULO_COBRANCA, nfAutomatica, nfOverride } from '../lib/billing-type.js'
 
 // Competência fiscal de uma fatura: a data de EMISSÃO da nota, não o mês de referência.
@@ -423,6 +424,8 @@ async function calcularFaturaAgenda(sql, { company_id, contract_id, time_entry_i
 //   agenda_hora / agenda_diaria — OS de contrato hora/dia sem fatura (id fora de todo
 //       `time_entry_ids`), uma por contrato + mês da OS. OS de contrato fixo não entram:
 //       são demonstrativo, cobradas pela fatura do contrato.
+//   encerrado — contrato com fim (lib/contract-end.js) entra até o fim; OS já lançadas
+//       nele continuam aparecendo (a consulta de OS não olha is_active).
 //   contrato (avulso) — só os meses do calendário (contract_schedule), ≤ mês corrente,
 //       sem fatura; base = valor do mês (lib/contract-avulso.js).
 //   contrato — contrato fixo ativo (mensal/contract) sem fatura na competência, do
@@ -460,7 +463,9 @@ async function pendenciasDoPeriodo(sql, { company_id, year, month, client_id }) 
                       OR (i.contract_id IS NULL AND i.client_id = ct.client_id AND i.billing_type = 'contract'))) AS faturadas
       FROM contracts ct
       LEFT JOIN clients c ON c.id = ct.client_id
-      WHERE ct.company_id = ${company_id} AND ct.is_active = true
+      -- Encerrado (fim preenchido) entra: os meses até o fim podem estar devidos.
+      -- to_jsonb: tolera a coluna antes de POST /api/admin?action=migrate-contract-end.
+      WHERE ct.company_id = ${company_id} AND (ct.is_active = true OR (to_jsonb(ct)->>'end_year') IS NOT NULL)
         AND ct.billing_type IN ('mensal', 'contract')
         AND (${cli}::int IS NULL OR ct.client_id = ${cli}::int)
       ORDER BY c.name, ct.id`,
@@ -506,7 +511,7 @@ async function pendenciasDoPeriodo(sql, { company_id, year, month, client_id }) 
                WHERE i.contract_id = ct.id AND i.year = ${ano}) AS faturadas
       FROM contracts ct
       LEFT JOIN clients c ON c.id = ct.client_id
-      WHERE ct.company_id = ${company_id} AND ct.is_active = true AND ct.billing_type = 'avulso'
+      WHERE ct.company_id = ${company_id} AND (ct.is_active = true OR (to_jsonb(ct)->>'end_year') IS NOT NULL) AND ct.billing_type = 'avulso'
         AND (${cli}::int IS NULL OR ct.client_id = ${cli}::int)
       ORDER BY c.name, ct.id`
   } catch (e) {
@@ -518,7 +523,7 @@ async function pendenciasDoPeriodo(sql, { company_id, year, month, client_id }) 
   for (const ct of contratosFixos) {
     const ini = ct.inicio ? chaveData(ct.inicio).split('-').map(Number) : null
     const faturadas = new Set((ct.faturadas || []).map(Number))
-    const comps = competenciasDoContrato({ inicio: ini && { y: ini[0], m: ini[1] }, hoje: { y: hy, m: hm }, year: ano, month: mes })
+    const comps = competenciasDoContrato({ inicio: ini && { y: ini[0], m: ini[1] }, fim: fimDoContrato(ct), hoje: { y: hy, m: hm }, year: ano, month: mes })
       .filter((c) => !faturadas.has(c.year * 100 + c.month))
     if (!comps.length) continue
     const calc = calcContrato(ct)
@@ -540,6 +545,7 @@ async function pendenciasDoPeriodo(sql, { company_id, year, month, client_id }) 
     const comps = competenciasDoAvulso({
       schedule: ct.schedule, hoje: { y: hy, m: hm }, year: ano, month: mes,
       faturadas: new Set((ct.faturadas || []).map(Number)),
+      fim: fimDoContrato(ct),
     })
     for (const c of comps) {
       const { base } = valorDoMes(ct, ct.schedule, c.year, c.month)

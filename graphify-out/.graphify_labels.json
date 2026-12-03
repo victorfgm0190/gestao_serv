@@ -55,7 +55,6 @@
   "53": "CLAUDE.md",
   "54": "extraction-spec.md",
   "55": "dotenv",
-  "56": "exceljs",
   "57": "pdfkit",
   "58": "react",
   "59": "Financial",
@@ -71,17 +70,12 @@
   "69": "Os três momentos do imposto (`lib/victor-momentos.js`) — 2026-08-11",
   "70": "nfse-events.js",
   "71": "dotenv",
-  "72": "Demands.jsx",
   "73": "mailparser",
-  "74": "tipoDaRegra",
   "75": "victor-tabulado.js",
   "76": "nfse-setup-check.test.js",
   "77": "NFSeAcoesModal.jsx",
-  "78": "admin.js",
-  "79": "billing-pending.js",
   "80": "anexo_viii-tabela-correlacao-v01-02-00-20261026_ccf1d3ec.md",
   "81": "README.md",
   "82": "anexo-c-indop-ibscbs-snnfse-v1.01_9a362079.md",
-  "83": "anexovii-indop_ibscbs_v1-03-00-nt009_ffa157ef.md",
-  "84": "nf-override.test.js"
+  "83": "anexovii-indop_ibscbs_v1-03-00-nt009_ffa157ef.md"
 }
