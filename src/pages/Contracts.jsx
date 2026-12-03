@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useOutletContext, Link } from 'react-router-dom'
 import { rotuloDaRegra, camposDaRegra, divergenciasDaRegra, faturaPelaAgenda, brl } from '../../lib/contract-rule.js'
 import { valoresDaRegra, nfOverride, nfAutomatica, tipoDaRegra } from '../../lib/billing-type.js'
+import { resumoDoAvulso, valorDoContratoObrigatorio } from '../../lib/contract-avulso.js'
 
 const months = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez']
 
@@ -50,6 +51,12 @@ export default function Contracts() {
   // estado próprio — derivá-lo de `invoice_client_id` fecharia o select no primeiro
   // clique, antes de haver o que escolher.
   const [tomadorOutro, setTomadorOutro] = useState(false)
+  // Contrato avulso: calendário de meses (todos os anos) e o ano exibido na grade.
+  // `amount` é string do input ('' = usa o valor do contrato). `faturado` vem do GET.
+  const [schedule, setSchedule] = useState([])
+  const [scheduleYear, setScheduleYear] = useState(new Date().getFullYear())
+  // Anos que já tinham calendário ao abrir: salvar os reenvia mesmo se esvaziados.
+  const [scheduleYearsOrig, setScheduleYearsOrig] = useState([])
   const [monthForm, setMonthForm] = useState({
     contract_id: '', client_id: '', month: new Date().getMonth() + 1,
     year: new Date().getFullYear(), invoice_value: '', notes: '',
@@ -89,8 +96,43 @@ export default function Contracts() {
     setClientRules([])
     setInstallments([])
     setDeletedInstallments([])
+    setSchedule([])
+    setScheduleYearsOrig([])
+    setScheduleYear(new Date().getFullYear())
     setErroContrato('')
     setShowModal(true)
+  }
+
+  // ── Calendário do contrato avulso ──────────────────────────────────────────
+  const mesDoCalendario = (y, m) => schedule.find(s => s.year === y && s.month === m)
+
+  function toggleMesAvulso(m) {
+    const atual = mesDoCalendario(scheduleYear, m)
+    if (atual?.faturado) return   // mês faturado não sai do calendário
+    setSchedule(list => atual
+      ? list.filter(s => !(s.year === scheduleYear && s.month === m))
+      : [...list, { year: scheduleYear, month: m, amount: '', notes: '', faturado: false }])
+  }
+
+  function updateMesAvulso(m, patch) {
+    setSchedule(list => list.map(s => s.year === scheduleYear && s.month === m ? { ...s, ...patch } : s))
+  }
+
+  // Um PUT por ano tocado (o PUT substitui os meses do ano). → '' | mensagem de erro
+  async function persistSchedule(contractId) {
+    const anos = [...new Set([...scheduleYearsOrig, ...schedule.map(s => s.year)])].sort()
+    for (const ano of anos) {
+      const months = schedule.filter(s => s.year === ano).map(s => ({ month: s.month, amount: s.amount, notes: s.notes }))
+      const r = await fetch('/api/contracts?action=schedule', {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contract_id: contractId, year: ano, months }),
+      })
+      if (!r.ok) {
+        const d = await r.json().catch(() => ({}))
+        return `${ano}: ${d.error || `HTTP ${r.status}`}`
+      }
+    }
+    return ''
   }
 
   async function loadInstallments(contractId) {
@@ -156,8 +198,14 @@ export default function Contracts() {
       return
     }
     const isProjeto = form.billing_type === 'por_projeto'
+    const isAvulso = form.billing_type === 'avulso'
+    // Avulso: o valor do contrato só é exigido se algum mês marcado não tiver valor próprio.
+    if (isAvulso && valorDoContratoObrigatorio(schedule) && !(parseFloat(form.contract_value) > 0)) {
+      setErroContrato('Informe o valor do contrato, ou um valor próprio em todos os meses marcados.')
+      return
+    }
     // Por projeto: o valor vem da soma das parcelas, então exige ao menos uma.
-    if (isProjeto ? installments.length === 0 : !(modoAgenda || form.contract_value)) return
+    if (isProjeto ? installments.length === 0 : !(modoAgenda || isAvulso || form.contract_value)) return
     if (savingContract) return
     setSavingContract(true)
     setErroContrato('')
@@ -181,6 +229,15 @@ export default function Contracts() {
       const contractId = editContract ? editContract.id : data.contract?.id
       if (!contractId) { setErroContrato('Não foi possível salvar o contrato: resposta sem id.'); return }
       if (isProjeto) await persistInstallments(contractId)
+      if (isAvulso || scheduleYearsOrig.length) {
+        const erro = await persistSchedule(contractId)
+        if (erro) {
+          // O contrato foi salvo; só o calendário foi recusado. Modal fica aberto.
+          setErroContrato(`Contrato salvo, mas o calendário de meses não: ${erro}`)
+          fetchAll()
+          return
+        }
+      }
 
       setShowModal(false)
       setEditContract(null)
@@ -228,6 +285,10 @@ export default function Contracts() {
     setDeletedInstallments([])
     if ((c.billing_type || 'mensal') === 'por_projeto') loadInstallments(c.id)
     else setInstallments([])
+    const sch = (c.schedule || []).map(x => ({ year: Number(x.year), month: Number(x.month), amount: x.amount == null ? '' : String(x.amount), notes: x.notes || '', faturado: !!x.faturado }))
+    setSchedule(sch)
+    setScheduleYearsOrig([...new Set(sch.map(x => x.year))])
+    setScheduleYear(new Date().getFullYear())
     setErroContrato('')
     setShowModal(true)
   }
@@ -290,13 +351,14 @@ export default function Contracts() {
     })
   }
   const installmentsTotal = installments.reduce((s, it) => s + (parseFloat(it.value) || 0), 0)
-  const valuePlaceholder = form.billing_type === 'hora' ? 'Valor por hora (R$)' : form.billing_type === 'dia' ? 'Valor por dia (R$)' : 'Valor do contrato líquido (R$)'
+  const valuePlaceholder = form.billing_type === 'hora' ? 'Valor por hora (R$)' : form.billing_type === 'dia' ? 'Valor por dia (R$)' : form.billing_type === 'avulso' ? 'Valor padrão por mês, líquido (R$)' : 'Valor do contrato líquido (R$)'
   const victorPlaceholder = form.billing_type === 'hora' ? 'Valor fixo Victor por hora (R$)' : form.billing_type === 'dia' ? 'Valor fixo Victor por dia (R$)' : 'Valor fixo Victor (R$)'
   const BILLING_BADGE = {
     mensal: { label: 'Mensal', cls: 'bg-surface-3 text-text-3' },
     hora: { label: 'Por hora', cls: 'bg-blue-100 dark:bg-blue-500/20 text-blue-700 dark:text-blue-400' },
     dia: { label: 'Por dia', cls: 'bg-green-100 dark:bg-green-500/20 text-green-700 dark:text-green-400' },
     por_projeto: { label: 'Por projeto', cls: 'bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-400' },
+    avulso: { label: 'Avulso', cls: 'bg-teal-100 dark:bg-teal-500/20 text-teal-700 dark:text-teal-300' },
   }
   const DESLOC_LABEL = {
     nao_cobrado: 'Não cobrado ao cliente',
@@ -328,6 +390,12 @@ export default function Contracts() {
                   <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${(BILLING_BADGE[c.billing_type] || BILLING_BADGE.mensal).cls}`}>{(BILLING_BADGE[c.billing_type] || BILLING_BADGE.mensal).label}</span>
                 </div>
                 <p className="text-indigo-700 dark:text-indigo-400 text-sm">{c.client_name}</p>
+                {c.billing_type === 'avulso' && (
+                  <div className="mt-1 text-xs text-teal-700 dark:text-teal-300">
+                    {resumoDoAvulso(c.schedule, fmt).map(l => <p key={l}>{l}</p>)}
+                    {!(c.schedule || []).length && <p className="text-amber-700 dark:text-amber-400">Nenhum mês marcado — nada a faturar.</p>}
+                  </div>
+                )}
                 <div className="flex gap-4 mt-2 text-xs text-muted">
                   <span>Contrato: <span className="text-text">{fmt(c.contract_value)}</span></span>
                   {c.billing_type === 'por_projeto'
@@ -492,6 +560,7 @@ export default function Contracts() {
                 <option value="hora">Por hora</option>
                 <option value="dia">Por dia</option>
                 <option value="por_projeto">Por projeto (parcelas)</option>
+                <option value="avulso">Avulso (meses escolhidos)</option>
                 {form.billing_type === 'contract' && <option value="contract">Contrato fixo</option>}
               </select>
               {avisoRegra('billing_type')}
@@ -543,7 +612,7 @@ export default function Contracts() {
               {!isProjeto && !modoAgenda && (
                 <>
                   <div className="flex flex-col gap-1">
-                    <label className="text-xs text-muted font-medium">Valor do contrato líquido</label>
+                    <label className="text-xs text-muted font-medium">{form.billing_type === 'avulso' ? 'Valor do contrato líquido (padrão dos meses sem valor próprio)' : 'Valor do contrato líquido'}</label>
                     <input placeholder={valuePlaceholder} type="number" value={form.contract_value} onChange={e=>setForm(f=>({...f,contract_value:e.target.value}))} className="w-full bg-surface-2 border border-border-strong rounded-lg px-3 py-2 text-text text-sm placeholder-subtle focus:outline-none focus:border-blue-500"/>
                     {avisoRegra('contract_value')}
                   </div>
@@ -553,6 +622,47 @@ export default function Contracts() {
                     {avisoRegra('victor_fixed')}
                   </div>
                 </>
+              )}
+
+              {form.billing_type === 'avulso' && (
+                <div className="bg-surface-2/50 rounded-xl p-3 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <p className="text-muted text-xs font-medium uppercase tracking-wider">Meses a cobrar</p>
+                    <div className="flex items-center gap-1">
+                      <button type="button" onClick={() => setScheduleYear(y => y - 1)} className="px-2 py-0.5 rounded bg-surface-3 hover:bg-surface-4 text-text text-xs">‹</button>
+                      <span className="text-text text-sm font-medium w-12 text-center">{scheduleYear}</span>
+                      <button type="button" onClick={() => setScheduleYear(y => y + 1)} className="px-2 py-0.5 rounded bg-surface-3 hover:bg-surface-4 text-text text-xs">›</button>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-6 gap-1.5">
+                    {months.map((nome, i) => {
+                      const s = mesDoCalendario(scheduleYear, i + 1)
+                      return (
+                        <button key={i} type="button" onClick={() => toggleMesAvulso(i + 1)}
+                          title={s?.faturado ? 'Mês já faturado — não pode ser desmarcado' : s ? 'Clique para desmarcar' : 'Clique para cobrar neste mês'}
+                          className={`py-1 rounded-lg text-xs font-medium transition-colors ${s?.faturado ? 'bg-teal-700 text-white cursor-not-allowed' : s ? 'bg-teal-600 hover:bg-teal-500 text-white' : 'bg-surface-3 text-muted hover:bg-surface-4'}`}>
+                          {s?.faturado ? '🔒 ' : ''}{nome}
+                        </button>
+                      )
+                    })}
+                  </div>
+                  {schedule.filter(s => s.year === scheduleYear).sort((a, b) => a.month - b.month).map(s => (
+                    <div key={s.month} className="flex items-center gap-2">
+                      <span className="text-text-3 text-xs w-16 shrink-0">{months[s.month - 1]}/{s.year}</span>
+                      <input type="number" step="0.01" value={s.amount} disabled={s.faturado}
+                        placeholder={form.contract_value ? `${fmt(form.contract_value)} (contrato)` : 'Valor do mês (R$)'}
+                        onChange={e => updateMesAvulso(s.month, { amount: e.target.value })}
+                        className="w-36 bg-surface-2 border border-border-strong rounded-lg px-2 py-1 text-text text-xs placeholder-subtle focus:outline-none focus:border-blue-500 disabled:opacity-50"/>
+                      <input value={s.notes} placeholder="Observação (opcional)"
+                        onChange={e => updateMesAvulso(s.month, { notes: e.target.value })}
+                        className="flex-1 min-w-0 bg-surface-2 border border-border-strong rounded-lg px-2 py-1 text-text text-xs placeholder-subtle focus:outline-none focus:border-blue-500"/>
+                      {s.faturado && <span className="px-1.5 py-0.5 rounded bg-surface-3 text-muted text-[10px] shrink-0">faturado</span>}
+                    </div>
+                  ))}
+                  <p className="text-subtle text-[11px]">
+                    Só os meses marcados aparecem em "A faturar" (até o mês corrente). Valor vazio usa o valor do contrato; o split, o fixo do Victor e o imposto são os do contrato.
+                  </p>
+                </div>
               )}
 
               {isProjeto && (

@@ -6,6 +6,7 @@ import { apurarCompetencia } from './fiscal-obligations.js'
 import { faturaPelaAgenda, TIPOS_CONTRATO_AGENDA } from '../lib/contract-rule.js'
 import { ORIGENS, ORDEM_ORIGENS, origemDaCobranca, competenciasDoContrato } from '../lib/billing-pending.js'
 import { dataISO } from '../lib/nfse-xml-builder.js'
+import { ehAvulso, valorDoMes, valorProprio, competenciasDoAvulso } from '../lib/contract-avulso.js'
 import { tipoDaRegra, valoresDaRegra, chaveData, deslocamentoBruto, ROTULO_COBRANCA, nfAutomatica, nfOverride } from '../lib/billing-type.js'
 
 // Competência fiscal de uma fatura: a data de EMISSÃO da nota, não o mês de referência.
@@ -49,9 +50,11 @@ function splitPct(value, fallback) {
   return isNaN(n) ? fallback : n
 }
 
-// CONTRATO FIXO (billing_type = 'contract' / 'mensal')
+// CONTRATO FIXO (billing_type = 'contract' / 'mensal' / 'avulso')
+// `opts.base` troca só o valor base (contrato avulso: o valor do mês, ver
+// lib/contract-avulso.js). Ausente → `contract_value`, resultado idêntico ao de sempre.
 export function calcContrato(contract, opts = {}) {
-  const base = parseFloat(contract.contract_value) || 0
+  const base = opts.base != null ? (parseFloat(opts.base) || 0) : (parseFloat(contract.contract_value) || 0)
   const victor_fixo = parseFloat(contract.victor_fixed) || 0
   const victor_pct = splitPct(contract.remainder_victor_pct, 50)
   const fab_pct = splitPct(contract.remainder_fabricio_pct, 50)
@@ -342,6 +345,34 @@ async function fixoMensalJaFaturado(sql, contrato, month, year, ignorarInvoiceId
   return { status: 409, error: `Fixo mensal de ${mm}/${year} já faturado na fatura #${ja[0].id}.` }
 }
 
+// Contrato AVULSO: a base da fatura é o valor do mês no calendário (contract_schedule).
+// Mês fora do calendário não fatura (422); mês já faturado não fatura de novo (409);
+// `valorEnviado` (o que o card/modal mostrou) diferente do calendário → 409, para a
+// fatura nunca divergir do que o usuário viu. Contrato que não é avulso → { base: undefined }
+// e calcContrato segue com `contract_value`.
+async function baseDoAvulso(sql, contrato, month, year, { ignorarInvoiceId = null, valorEnviado } = {}) {
+  if (!ehAvulso(contrato)) return { base: undefined }
+  const mm = String(month).padStart(2, '0')
+  const schedule = await sql`
+    SELECT year, month, amount, notes FROM contract_schedule
+    WHERE contract_id = ${contrato.id} AND year = ${year} AND month = ${month}`
+  const v = valorDoMes(contrato, schedule, year, month)
+  if (!v.agendado) {
+    return { status: 422, error: `${mm}/${year} não está marcado no calendário do contrato avulso "${contrato.name}". Marque o mês em Contratos.` }
+  }
+  const dup = await sql`
+    SELECT id FROM invoices
+    WHERE contract_id = ${contrato.id} AND month = ${month} AND year = ${year}
+      AND id IS DISTINCT FROM ${ignorarInvoiceId}
+    ORDER BY id LIMIT 1`
+  if (dup.length) return { status: 409, error: `${mm}/${year} do contrato avulso já faturado na fatura #${dup[0].id}.` }
+  const enviado = valorProprio(valorEnviado)
+  if (enviado != null && Math.abs(enviado - v.base) >= 0.005) {
+    return { status: 409, error: `O valor de ${mm}/${year} no calendário do contrato é R$ ${v.base.toFixed(2)}, não R$ ${enviado.toFixed(2)}. Recarregue a tela.` }
+  }
+  return { base: v.base }
+}
+
 // Fatura por agenda: resolve contrato + regra e calcula. Compartilhado por POST, PUT e
 // pela prévia (`?action=preview`), para que o demonstrativo da tela seja o MESMO
 // cálculo que é gravado.
@@ -392,6 +423,8 @@ async function calcularFaturaAgenda(sql, { company_id, contract_id, time_entry_i
 //   agenda_hora / agenda_diaria — OS de contrato hora/dia sem fatura (id fora de todo
 //       `time_entry_ids`), uma por contrato + mês da OS. OS de contrato fixo não entram:
 //       são demonstrativo, cobradas pela fatura do contrato.
+//   contrato (avulso) — só os meses do calendário (contract_schedule), ≤ mês corrente,
+//       sem fatura; base = valor do mês (lib/contract-avulso.js).
 //   contrato — contrato fixo ativo (mensal/contract) sem fatura na competência, do
 //       início dele (criação ou 1ª fatura) até o mês corrente.
 //   requires_nf — `contracts.require_nf`, a mesma fonte que a fatura congela no POST.
@@ -461,6 +494,25 @@ async function pendenciasDoPeriodo(sql, { company_id, year, month, client_id }) 
     return { ...base, ...valores(r.calc), dias: r.calc.cobranca?.tipo === 'diaria' ? r.calc.cobranca.unidades : null }
   }))
 
+  // Contrato avulso: só os meses do calendário. Tolerante à tabela ainda não migrada
+  // (POST /api/admin?action=migrate-contract-avulso): sem ela, não há avulso a cobrar.
+  let avulsos = []
+  try {
+    avulsos = await sql`
+      SELECT ct.*, c.name AS client_name,
+             (SELECT COALESCE(json_agg(json_build_object('year', s.year, 'month', s.month, 'amount', s.amount, 'notes', s.notes)), '[]')
+                FROM contract_schedule s WHERE s.contract_id = ct.id AND s.year = ${ano}) AS schedule,
+             (SELECT COALESCE(array_agg(i.year * 100 + i.month), '{}') FROM invoices i
+               WHERE i.contract_id = ct.id AND i.year = ${ano}) AS faturadas
+      FROM contracts ct
+      LEFT JOIN clients c ON c.id = ct.client_id
+      WHERE ct.company_id = ${company_id} AND ct.is_active = true AND ct.billing_type = 'avulso'
+        AND (${cli}::int IS NULL OR ct.client_id = ${cli}::int)
+      ORDER BY c.name, ct.id`
+  } catch (e) {
+    if (e.code !== '42P01') throw e
+  }
+
   // Contrato fixo: uma pendência por competência sem fatura.
   const contrato = []
   for (const ct of contratosFixos) {
@@ -480,6 +532,29 @@ async function pendenciasDoPeriodo(sql, { company_id, year, month, client_id }) 
         time_entry_ids: [], entries: [], qtd_os: 0, horas: 0,
         requires_nf: ct.require_nf !== false,
         ...valores(calc),
+      })
+    }
+  }
+
+  for (const ct of avulsos) {
+    const comps = competenciasDoAvulso({
+      schedule: ct.schedule, hoje: { y: hy, m: hm }, year: ano, month: mes,
+      faturadas: new Set((ct.faturadas || []).map(Number)),
+    })
+    for (const c of comps) {
+      const { base } = valorDoMes(ct, ct.schedule, c.year, c.month)
+      contrato.push({
+        key: `avulso-${ct.id}-${c.year}-${c.month}`,
+        origem: ORIGENS.CONTRATO,
+        avulso: true,
+        valor_mes: base,
+        notas_mes: c.notes,
+        client_id: ct.client_id, client_name: ct.client_name,
+        contract_id: ct.id, contract_name: ct.name,
+        month: c.month, year: c.year,
+        time_entry_ids: [], entries: [], qtd_os: 0, horas: 0,
+        requires_nf: ct.require_nf !== false,
+        ...valores(calcContrato(ct, { base })),
       })
     }
   }
@@ -564,7 +639,7 @@ export default async function handler(req, res) {
   }
 
   if (req.method === 'POST') {
-    const { company_id, client_id, contract_id, month, year, invoice_number, billing_type, time_entry_ids, installment_id, notes, tax_percentage_used, tax_client_percent_used, payment_date, emission_date } = req.body
+    const { company_id, client_id, contract_id, month, year, invoice_number, billing_type, time_entry_ids, installment_id, notes, tax_percentage_used, tax_client_percent_used, payment_date, emission_date, contract_value_used } = req.body
     try {
       let calc
       let contrato = null
@@ -589,7 +664,9 @@ export default async function handler(req, res) {
         if (faturaPelaAgenda(contrato)) return res.status(400).json({ error: ERRO_CONTRATO_AGENDA })
         const dup = await fixoMensalJaFaturado(sql, contrato, month, year)
         if (dup) return res.status(dup.status).json({ error: dup.error })
-        calc = calcContrato(contracts[0], { tax_percentage_used, tax_client_percent_used })
+        const av = await baseDoAvulso(sql, contrato, month, year, { valorEnviado: contract_value_used })
+        if (av.error) return res.status(av.status).json({ error: av.error })
+        calc = calcContrato(contracts[0], { tax_percentage_used, tax_client_percent_used, base: av.base })
       } else {
         const r = await calcularFaturaAgenda(sql, { company_id, contract_id: contratoId, time_entry_ids, month, year, tax_percentage_used, tax_client_percent_used })
         if (r.error) return res.status(r.status).json({ error: r.error })
@@ -735,7 +812,7 @@ export default async function handler(req, res) {
   if (req.method === 'PUT') {
     // `client_id` saiu do destructure: só existia para buscar a regra pelo cliente.
     // A fatura não pode trocar de cliente numa edição de qualquer forma.
-    const { id, invoice_number, notes, billing_type, time_entry_ids, installment_id, contract_id, tax_percentage_used, tax_client_percent_used, payment_date, emission_date } = req.body
+    const { id, invoice_number, notes, billing_type, time_entry_ids, installment_id, contract_id, tax_percentage_used, tax_client_percent_used, payment_date, emission_date, contract_value_used } = req.body
     try {
       const invoices = await sql`SELECT * FROM invoices WHERE id = ${id} LIMIT 1`
       if (!invoices.length) return res.status(404).json({ error: 'Fatura não encontrada' })
@@ -768,7 +845,9 @@ export default async function handler(req, res) {
         // A própria fatura não conta como duplicata.
         const dup = await fixoMensalJaFaturado(sql, contrato, inv.month, inv.year, inv.id)
         if (dup) return res.status(dup.status).json({ error: dup.error })
-        calc = calcContrato(contracts[0], { tax_percentage_used, tax_client_percent_used })
+        const av = await baseDoAvulso(sql, contrato, inv.month, inv.year, { ignorarInvoiceId: inv.id, valorEnviado: contract_value_used })
+        if (av.error) return res.status(av.status).json({ error: av.error })
+        calc = calcContrato(contracts[0], { tax_percentage_used, tax_client_percent_used, base: av.base })
       } else {
         // Mesma resolução do POST; a própria fatura não conta como "já faturada".
         const r = await calcularFaturaAgenda(sql, {

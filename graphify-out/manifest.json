@@ -25,8 +25,8 @@
     "semantic_hash": ""
   },
   "api/contracts.js": {
-    "mtime": 1796224212.8103774,
-    "ast_hash": "39d52fc0bffada5ba8e2c2b548c9bc97",
+    "mtime": 1796334980.303616,
+    "ast_hash": "aabf33c8d059959a7d9aeb07413f678c",
     "semantic_hash": ""
   },
   "api/cron-sync.js": {
@@ -60,8 +60,8 @@
     "semantic_hash": ""
   },
   "api/invoices.js": {
-    "mtime": 1796334201.1987305,
-    "ast_hash": "865aceedf5306a6bacabe23eaf4c2775",
+    "mtime": 1796334980.304612,
+    "ast_hash": "0dc9ef2323fc5e63d3708b2da33bad79",
     "semantic_hash": ""
   },
   "api/payable-payments.js": {
@@ -130,8 +130,8 @@
     "semantic_hash": ""
   },
   "src/pages/Billing.jsx": {
-    "mtime": 1796334329.5308702,
-    "ast_hash": "a8bbce539f75ce8d47c2873e462ee59c",
+    "mtime": 1796335056.946994,
+    "ast_hash": "9cc1874f83f13c11afb2cc09dfb77646",
     "semantic_hash": ""
   },
   "src/pages/Clientes.jsx": {
@@ -140,8 +140,8 @@
     "semantic_hash": ""
   },
   "src/pages/Contracts.jsx": {
-    "mtime": 1796223907.7215722,
-    "ast_hash": "6e2e28c05ae682eca26318407ab90de3",
+    "mtime": 1796335023.5032163,
+    "ast_hash": "6ecf86a05ce4e383891b925ebf78752a",
     "semantic_hash": ""
   },
   "src/pages/Dashboard.jsx": {
@@ -250,8 +250,8 @@
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1796227108.4568887,
-    "ast_hash": "a177d1b82b223b3b67b4767e2f799c18",
+    "mtime": 1796335087.5595663,
+    "ast_hash": "19bc176b39ce5ae1ecd54a9034b89ca5",
     "semantic_hash": ""
   },
   "README.md": {
@@ -395,8 +395,8 @@
     "semantic_hash": ""
   },
   "api/admin.js": {
-    "mtime": 1796157099.456128,
-    "ast_hash": "0a3c0a4082624b8238a12e1429b30769",
+    "mtime": 1796334980.3026166,
+    "ast_hash": "e3e756f943be2882f423e675bd930dd9",
     "semantic_hash": ""
   },
   "lib/fiscal-redistribution.js": {
@@ -845,8 +845,8 @@
     "semantic_hash": ""
   },
   "lib/contract-rule.js": {
-    "mtime": 1792856297.143373,
-    "ast_hash": "eae1b50d173d4be050d87dbbd9759526",
+    "mtime": 1796334980.3066115,
+    "ast_hash": "ee6688203897b1091c2c3be76eccba98",
     "semantic_hash": ""
   },
   "lib/contract-rule.test.js": {
@@ -970,8 +970,13 @@
     "semantic_hash": ""
   },
   "lib/billing-pending.test.js": {
-    "mtime": 1796334130.6842446,
-    "ast_hash": "35018c8fabae17abca9f9f53a0cf03e6",
+    "mtime": 1796334980.3056118,
+    "ast_hash": "3f1ad2a338dd5c8c2c6693de054509e1",
+    "semantic_hash": ""
+  },
+  "lib/contract-avulso.js": {
+    "mtime": 1796334870.5564747,
+    "ast_hash": "fe63915d0b46902dc0638ba8a005a5ba",
     "semantic_hash": ""
   }
 }

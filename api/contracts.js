@@ -10,6 +10,64 @@ import { requireAuth } from '../lib/auth.js'
 // ⚠️ É SÓ o tomador da nota. `client_id` continua mandando em rateio Victor/Fabrício,
 // regra financeira, recebível e apuração.
 import { camposDoContrato, patchDoContrato, tomadorId } from '../lib/contract-fields.js'
+import { normalizarMeses, conflitoComFaturados } from '../lib/contract-avulso.js'
+
+// Calendário dos contratos avulsos (contract_schedule), com `faturado` = há fatura do
+// contrato naquele mês/ano. Tabela ainda não migrada (42P01) → nenhum calendário.
+async function calendarios(sql, contractIds) {
+  if (!contractIds.length) return new Map()
+  let rows = []
+  try {
+    rows = await sql`
+      SELECT s.contract_id, s.year, s.month, s.amount, s.notes,
+             EXISTS (SELECT 1 FROM invoices i
+                     WHERE i.contract_id = s.contract_id AND i.year = s.year AND i.month = s.month) AS faturado
+      FROM contract_schedule s
+      WHERE s.contract_id = ANY(${contractIds}::int[])
+      ORDER BY s.year, s.month`
+  } catch (e) {
+    if (e.code !== '42P01') throw e
+  }
+  const map = new Map()
+  for (const r of rows) {
+    if (!map.has(r.contract_id)) map.set(r.contract_id, [])
+    map.get(r.contract_id).push({ year: r.year, month: r.month, amount: r.amount == null ? null : Number(r.amount), notes: r.notes, faturado: r.faturado })
+  }
+  return map
+}
+
+const comCalendario = async (sql, contracts) => {
+  const map = await calendarios(sql, contracts.filter((c) => c.billing_type === 'avulso').map((c) => c.id))
+  return contracts.map((c) => (c.billing_type === 'avulso' ? { ...c, schedule: map.get(c.id) || [] } : c))
+}
+
+// PUT ?action=schedule { contract_id, year, months:[{ month, amount?, notes? }] }
+// Substitui os meses do ANO. Mês com fatura do contrato não sai nem muda de valor (409).
+async function salvarCalendario(sql, req, res) {
+  const { contract_id, year, months } = req.body || {}
+  const ano = parseInt(year, 10)
+  if (!contract_id || !(ano >= 2000 && ano <= 2100)) return res.status(400).json({ error: 'contract_id e year são obrigatórios.' })
+  const norm = normalizarMeses(months)
+  if (norm.erro) return res.status(400).json({ error: norm.erro })
+  const ct = await sql`SELECT id, billing_type FROM contracts WHERE id = ${contract_id} LIMIT 1`
+  if (!ct.length) return res.status(404).json({ error: 'Contrato não encontrado' })
+  if (ct[0].billing_type !== 'avulso' && norm.meses.length) {
+    return res.status(400).json({ error: 'Calendário de meses só vale para contrato avulso.' })
+  }
+  const atuais = (await calendarios(sql, [Number(contract_id)])).get(Number(contract_id)) || []
+  const doAno = atuais.filter((a) => a.year === ano)
+  const conflito = conflitoComFaturados(doAno, norm.meses)
+  if (conflito) return res.status(409).json({ error: conflito.erro, month: conflito.month, year: ano })
+
+  const writes = [sql`DELETE FROM contract_schedule WHERE contract_id = ${contract_id} AND year = ${ano}`]
+  for (const m of norm.meses) {
+    writes.push(sql`INSERT INTO contract_schedule (contract_id, year, month, amount, notes)
+                    VALUES (${contract_id}, ${ano}, ${m.month}, ${m.amount}, ${m.notes})`)
+  }
+  await sql.transaction(writes)
+  const schedule = (await calendarios(sql, [Number(contract_id)])).get(Number(contract_id)) || []
+  return res.status(200).json({ schedule })
+}
 
 export default async function handler(req, res) {
   if (!requireAuth(req, res)) return
@@ -27,7 +85,7 @@ export default async function handler(req, res) {
         WHERE c.client_id = ${client_id} AND c.is_active = true
         ORDER BY c.id ASC
       `
-      return res.status(200).json({ contracts })
+      return res.status(200).json({ contracts: await comCalendario(sql, contracts) })
     }
     const contracts = await sql`
       SELECT c.*, cl.name as client_name,
@@ -38,7 +96,16 @@ export default async function handler(req, res) {
       WHERE c.company_id = ${company_id}
       ORDER BY c.is_active DESC, cl.name ASC
     `
-    return res.status(200).json({ contracts })
+    return res.status(200).json({ contracts: await comCalendario(sql, contracts) })
+  }
+
+  if (req.method === 'PUT' && req.query?.action === 'schedule') {
+    try {
+      return await salvarCalendario(sql, req, res)
+    } catch (error) {
+      if (error.code === '42P01') return res.status(503).json({ error: 'Calendário de contrato avulso ainda não migrado: rode POST /api/admin?action=migrate-contract-avulso.' })
+      return res.status(500).json({ error: error.message })
+    }
   }
 
   if (req.method === 'POST') {

@@ -12,6 +12,7 @@ import { recalcularDia } from './time-entries.js'
 // POST ?action=migrate-billing-type   (idempotente — tipo de cobrança da regra financeira)
 // POST ?action=migrate-nf-override    (idempotente — NF digitada da regra no modo líquido)
 // POST ?action=migrate-ibscbs         (idempotente — leiaute da DPS e grupo IBS/CBS por emitente)
+// POST ?action=migrate-contract-avulso (idempotente — calendário de meses do contrato avulso)
 //
 // ── Por que estornar e não marcar status='estornado' ────────────────────────────────
 // Nenhuma destas tabelas tem 'estornado' no vocabulário de status:
@@ -358,6 +359,27 @@ export async function migrateIbscbs(sql, req, res) {
   return res.status(200).json({ success: true, colunas: cols, emitentes })
 }
 
+// Contrato AVULSO (`contracts.billing_type = 'avulso'`): cobrado só nos meses marcados
+// aqui, com valor opcional por mês (NULL = valor do contrato). Regras em
+// lib/contract-avulso.js. `billing_type` não tem CHECK em `contracts` — 'avulso' já é
+// aceito pela coluna; esta migração só cria o calendário.
+async function migrateContractAvulso(sql, req, res) {
+  await sql`CREATE TABLE IF NOT EXISTS contract_schedule (
+    id SERIAL PRIMARY KEY,
+    contract_id INT NOT NULL REFERENCES contracts(id) ON DELETE CASCADE,
+    year INT NOT NULL,
+    month INT NOT NULL CHECK (month BETWEEN 1 AND 12),
+    amount NUMERIC(12,2) NULL,
+    notes TEXT NULL,
+    UNIQUE (contract_id, year, month)
+  )`
+  const cols = await sql`
+    SELECT column_name, data_type, is_nullable FROM information_schema.columns
+    WHERE table_name = 'contract_schedule' ORDER BY ordinal_position`
+  const tipos = await sql`SELECT billing_type, COUNT(*)::int AS contratos FROM contracts GROUP BY billing_type ORDER BY billing_type`
+  return res.status(200).json({ success: true, colunas: cols, contratos_por_tipo: tipos })
+}
+
 export default async function handler(req, res) {
   if (!requireAdmin(req, res)) return
   const sql = neon(process.env.DATABASE_URL)
@@ -368,7 +390,8 @@ export default async function handler(req, res) {
     if (req.query.action === 'migrate-billing-type') return migrateBillingType(sql, req, res)
     if (req.query.action === 'migrate-nf-override') return migrateNfOverride(sql, req, res)
     if (req.query.action === 'migrate-ibscbs') return migrateIbscbs(sql, req, res)
-    return res.status(400).json({ error: 'action inválida. Use ?action=estornar-periodo, ?action=migrate-billing-type, ?action=migrate-nf-override ou ?action=migrate-ibscbs' })
+    if (req.query.action === 'migrate-contract-avulso') return migrateContractAvulso(sql, req, res)
+    return res.status(400).json({ error: 'action inválida. Use ?action=estornar-periodo, ?action=migrate-billing-type, ?action=migrate-nf-override, ?action=migrate-ibscbs ou ?action=migrate-contract-avulso' })
   } catch (error) {
     console.error('admin:', error)
     return res.status(500).json({ error: error.message })

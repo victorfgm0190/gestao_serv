@@ -8,6 +8,7 @@ import { PARAMS_PADRAO, parametrosFiscais, proLaboreDoMes } from '../../lib/taxC
 import { faturaPelaAgenda } from '../../lib/contract-rule.js'
 import { ORDEM_ORIGENS, ROTULO_ORIGEM, totaisDoPeriodo } from '../../lib/billing-pending.js'
 import { statusFaturamento, grupoDoStatus, GRUPO_FATURAMENTO } from '../../lib/billing-status.js'
+import { ehAvulso, valorDoMes } from '../../lib/contract-avulso.js'
 
 const months = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez']
 
@@ -124,7 +125,7 @@ export default function Billing() {
     try {
       const emission_date = todayBR()
       const body = p.origem === 'contrato'
-        ? { company_id: activeCompany.id, client_id: p.client_id, contract_id: p.contract_id, month: p.month, year: p.year, billing_type: 'contract', emission_date }
+        ? { company_id: activeCompany.id, client_id: p.client_id, contract_id: p.contract_id, month: p.month, year: p.year, billing_type: 'contract', emission_date, ...(p.avulso ? { contract_value_used: p.valor_mes } : {}) }
         : { company_id: activeCompany.id, client_id: p.client_id, contract_id: p.contract_id, month: p.month, year: p.year, billing_type: 'agenda', time_entry_ids: p.time_entry_ids, emission_date }
       const res = await fetch('/api/invoices', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       const data = await res.json().catch(() => ({}))
@@ -219,6 +220,26 @@ export default function Billing() {
     } catch(e) { console.error(e); setInstallments([]); return [] }
   }
 
+  // Base do contrato na competência: avulso usa o valor do mês no calendário
+  // (lib/contract-avulso.js — o mesmo que o backend grava); os demais, contract_value.
+  function baseDoContrato(c, month, year) {
+    if (!c) return 0
+    return ehAvulso(c) ? valorDoMes(c, c.schedule, year, month).base : (parseFloat(c.contract_value) || 0)
+  }
+
+  // Trocar mês/ano no modal: no avulso a base muda, então a NF é refeita pelo mesmo % cliente.
+  function onContractPeriodChange(patch) {
+    setContractForm(f => {
+      const novo = { ...f, ...patch }
+      const c = contracts.find(x => String(x.id) === String(novo.contract_id))
+      if (!ehAvulso(c)) return novo
+      const base = baseDoContrato(c, novo.month, novo.year)
+      const p = parseFloat(novo.tax_client_percent_used) || 0
+      novo.invoice_value = base ? (p > 0 && p < 100 ? base / (1 - p / 100) : base).toFixed(2) : ''
+      return novo
+    })
+  }
+
   function onSelectContract(contractId) {
     const c = contracts.find(x => String(x.id) === String(contractId))
     if (!c) { setContractForm(f => ({ ...f, contract_id: contractId })); setInstallments([]); setSelectedInstallment(''); return }
@@ -239,7 +260,7 @@ export default function Billing() {
 
     setInstallments([])
     setSelectedInstallment('')
-    const base = parseFloat(c.contract_value) || 0
+    const base = baseDoContrato(c, contractForm.month, contractForm.year)
     const tcp = c.has_tax ? (parseFloat(c.tax_client_percent) || 0) : 0
     const nf = tcp > 0 && tcp < 100 ? base / (1 - tcp / 100) : base
     setContractForm(f => ({
@@ -253,7 +274,7 @@ export default function Billing() {
 
   function onContractClientPctChange(v) {
     const c = contracts.find(x => String(x.id) === String(contractForm.contract_id))
-    const base = parseFloat(c?.contract_value) || 0
+    const base = baseDoContrato(c, contractForm.month, contractForm.year)
     const p = parseFloat(v)
     let nf = ''
     if (base > 0 && !isNaN(p) && p < 100) nf = (base / (1 - p / 100)).toFixed(2)
@@ -262,7 +283,7 @@ export default function Billing() {
 
   function onContractNfChange(v) {
     const c = contracts.find(x => String(x.id) === String(contractForm.contract_id))
-    const base = parseFloat(c?.contract_value) || 0
+    const base = baseDoContrato(c, contractForm.month, contractForm.year)
     const nf = parseFloat(v)
     let p = ''
     if (!isNaN(nf) && nf > 0) p = ((nf - base) / nf * 100).toFixed(2)
@@ -370,7 +391,10 @@ export default function Billing() {
     const isEdit = !!editInvoice
     const method = isEdit ? 'PUT' : 'POST'
     const type = isProjeto ? 'projeto' : 'contract'
-    const extra = isProjeto ? { installment_id: Number(selectedInstallment) } : {}
+    const extra = isProjeto ? { installment_id: Number(selectedInstallment) }
+      // Avulso: o backend confere o valor do mês com o calendário (409 se divergir).
+      : ehAvulso(contract) ? { contract_value_used: baseDoContrato(contract, contractForm.month, contractForm.year) }
+      : {}
     const body = isEdit
       ? { id: editInvoice.id, ...contractForm, ...extra, billing_type: type, contract_id: contract.id, client_id: contract.client_id }
       : { ...contractForm, ...extra, company_id: activeCompany.id, client_id: contract.client_id, billing_type: type }
@@ -483,7 +507,7 @@ export default function Billing() {
       setShowContractModal(true)
     } else if (inv.billing_type === 'contract') {
       const c = contracts.find(x => String(x.id) === String(inv.contract_id))
-      const base = parseFloat(c?.contract_value) || 0
+      const base = baseDoContrato(c, inv.month, inv.year)
       const nf = parseFloat(inv.invoice_value) || base
       const tcp = nf > 0 && nf > base ? ((nf - base) / nf * 100).toFixed(2) : (c?.has_tax ? String(c.tax_client_percent ?? '0') : '0')
       setContractForm({
@@ -554,7 +578,7 @@ export default function Billing() {
     ? pending.filter(p => String(p.client_id) === String(filterClient))
     : pending
   const totais = totaisDoPeriodo(filteredPending, filteredInvoices)
-  const ROTULO_CARD = { agenda_hora: 'Agenda por hora', agenda_diaria: 'Agenda diária', contrato: 'Contrato mensal' }
+  const ROTULO_CARD = { agenda_hora: 'Agenda por hora', agenda_diaria: 'Agenda diária', contrato: 'Contratos (mensal + avulso)' }
   const ORIGEM_CHIP = {
     agenda_hora: 'bg-purple-100 dark:bg-purple-500/20 text-purple-700 dark:text-purple-300',
     agenda_diaria: 'bg-fuchsia-100 dark:bg-fuchsia-500/20 text-fuchsia-700 dark:text-fuchsia-300',
@@ -671,6 +695,7 @@ export default function Billing() {
                         <span className="text-muted text-xs">{months[p.month-1]}/{p.year}</span>
                         <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-sky-100 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300">a faturar</span>
                         <span className={`px-2 py-0.5 rounded-full text-xs ${ORIGEM_CHIP[p.origem]}`}>{ROTULO_ORIGEM[p.origem]}</span>
+                        {p.avulso && <span className="px-2 py-0.5 rounded-full text-xs bg-teal-100 dark:bg-teal-500/20 text-teal-700 dark:text-teal-300" title={p.notas_mes || 'Contrato avulso: cobrado só nos meses marcados.'}>Avulso</span>}
                         {!p.requires_nf && SELO_SEM_NF}
                       </div>
                       {p.contract_name && <p className="text-muted text-sm mb-1">{p.contract_name}</p>}
@@ -813,10 +838,10 @@ export default function Billing() {
                 )
               })()}
               <div className="grid grid-cols-2 gap-3">
-                <select value={contractForm.month} onChange={e=>setContractForm(f=>({...f,month:parseInt(e.target.value)}))} className="w-full bg-surface-2 border border-border-strong rounded-lg px-3 py-2 text-text text-sm focus:outline-none focus:border-blue-500">
+                <select value={contractForm.month} onChange={e=>onContractPeriodChange({ month: parseInt(e.target.value) })} className="w-full bg-surface-2 border border-border-strong rounded-lg px-3 py-2 text-text text-sm focus:outline-none focus:border-blue-500">
                   {months.map((m,i)=><option key={i} value={i+1}>{m}</option>)}
                 </select>
-                <input type="number" value={contractForm.year} onChange={e=>setContractForm(f=>({...f,year:parseInt(e.target.value)}))} className="w-full bg-surface-2 border border-border-strong rounded-lg px-3 py-2 text-text text-sm focus:outline-none focus:border-blue-500"/>
+                <input type="number" value={contractForm.year} onChange={e=>onContractPeriodChange({ year: parseInt(e.target.value) })} className="w-full bg-surface-2 border border-border-strong rounded-lg px-3 py-2 text-text text-sm focus:outline-none focus:border-blue-500"/>
               </div>
 
               {(() => {
@@ -915,7 +940,8 @@ export default function Billing() {
                   )
                 }
 
-                const base = parseFloat(c.contract_value) || 0
+                const base = baseDoContrato(c, contractForm.month, contractForm.year)
+                const foraDoCalendario = ehAvulso(c) && !valorDoMes(c, c.schedule, contractForm.year, contractForm.month).agendado
                 const victorFixo = parseFloat(c.victor_fixed) || 0
                 const victorPct = splitPct(c.remainder_victor_pct, 50)
                 const fabPct = splitPct(c.remainder_fabricio_pct, 50)
@@ -930,6 +956,13 @@ export default function Billing() {
                 const taxClient = parseFloat(contractForm.tax_client_percent_used) || 0
                 return (
                   <>
+                    {ehAvulso(c) && (
+                      <p className={`text-xs rounded-lg px-3 py-2 ${foraDoCalendario ? 'bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300' : 'bg-teal-50 dark:bg-teal-500/10 text-teal-700 dark:text-teal-300'}`}>
+                        {foraDoCalendario
+                          ? `Contrato avulso: ${months[contractForm.month-1]}/${contractForm.year} não está marcado no calendário — a fatura será recusada. Marque o mês em Contratos.`
+                          : `Contrato avulso: valor de ${months[contractForm.month-1]}/${contractForm.year} = ${fmt(base)}.`}
+                      </p>
+                    )}
                     <div className="bg-surface-2/50 rounded-xl p-3 space-y-2">
                       <p className="text-muted text-xs font-medium uppercase tracking-wider">Impostos</p>
                       <div className="flex gap-3">
