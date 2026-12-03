@@ -3,7 +3,9 @@ import { requireAuth } from '../lib/auth.js'
 import { desfazerAbatimentoFiscal } from '../lib/fiscal-unlink.js'
 import { contratoComRegra, contratoDosApontamentos } from '../lib/financial-rule.js'
 import { apurarCompetencia } from './fiscal-obligations.js'
-import { faturaPelaAgenda } from '../lib/contract-rule.js'
+import { faturaPelaAgenda, TIPOS_CONTRATO_AGENDA } from '../lib/contract-rule.js'
+import { ORIGENS, ORDEM_ORIGENS, origemDaCobranca, competenciasDoContrato } from '../lib/billing-pending.js'
+import { dataISO } from '../lib/nfse-xml-builder.js'
 import { tipoDaRegra, valoresDaRegra, chaveData, deslocamentoBruto, ROTULO_COBRANCA, nfAutomatica, nfOverride } from '../lib/billing-type.js'
 
 // Competência fiscal de uma fatura: a data de EMISSÃO da nota, não o mês de referência.
@@ -382,15 +384,170 @@ async function calcularFaturaAgenda(sql, { company_id, contract_id, time_entry_i
   return { calc, contrato }
 }
 
+// Pendências de faturamento do período — VISÃO CALCULADA, não grava nada.
+// Regras de agrupamento/origem em lib/billing-pending.js; o valor de cada grupo sai
+// de calcularFaturaAgenda / calcContrato, os mesmos que o POST usa — o botão
+// "Faturar" manda exatamente esses ids e gera a mesma conta.
+//
+//   agenda_hora / agenda_diaria — OS de contrato hora/dia sem fatura (id fora de todo
+//       `time_entry_ids`), uma por contrato + mês da OS. OS de contrato fixo não entram:
+//       são demonstrativo, cobradas pela fatura do contrato.
+//   contrato — contrato fixo ativo (mensal/contract) sem fatura na competência, do
+//       início dele (criação ou 1ª fatura) até o mês corrente.
+//   requires_nf — `contracts.require_nf`, a mesma fonte que a fatura congela no POST.
+async function pendenciasDoPeriodo(sql, { company_id, year, month, client_id }) {
+  const mes = Number(month) || null
+  const ano = Number(year) || new Date().getFullYear()
+  const cli = client_id ? Number(client_id) : null
+  const [hy, hm] = dataISO(new Date()).split('-').map(Number)
+
+  const [entradas, contratosFixos] = await Promise.all([
+    sql`
+      SELECT te.id, te.client_id, te.contract_id, te.entry_date, te.hours, te.description,
+             c.name AS client_name, ct.name AS contract_name, ct.billing_type AS contract_billing_type,
+             ct.require_nf
+      FROM time_entries te
+      LEFT JOIN clients c ON c.id = te.client_id
+      LEFT JOIN contracts ct ON ct.id = te.contract_id
+      WHERE te.company_id = ${company_id}
+        AND EXTRACT(YEAR FROM te.entry_date) = ${ano}
+        AND (${mes}::int IS NULL OR EXTRACT(MONTH FROM te.entry_date) = ${mes}::int)
+        AND (${cli}::int IS NULL OR te.client_id = ${cli}::int)
+        AND (ct.id IS NULL OR ct.billing_type = ANY(${TIPOS_CONTRATO_AGENDA}::text[]))
+        AND NOT EXISTS (SELECT 1 FROM invoices i WHERE te.id = ANY(i.time_entry_ids))
+      ORDER BY te.entry_date, te.id`,
+    sql`
+      SELECT ct.*, c.name AS client_name,
+             LEAST(date_trunc('month', ct.created_at AT TIME ZONE 'America/Sao_Paulo')::date,
+                   (SELECT MIN(make_date(i.year, i.month, 1)) FROM invoices i WHERE i.contract_id = ct.id)) AS inicio,
+             (SELECT COALESCE(array_agg(i.year * 100 + i.month), '{}') FROM invoices i
+               WHERE i.company_id = ct.company_id AND i.year = ${ano}
+                 AND (i.contract_id = ct.id
+                      -- faturas antigas sem contrato registrado cobrem o fixo do cliente
+                      OR (i.contract_id IS NULL AND i.client_id = ct.client_id AND i.billing_type = 'contract'))) AS faturadas
+      FROM contracts ct
+      LEFT JOIN clients c ON c.id = ct.client_id
+      WHERE ct.company_id = ${company_id} AND ct.is_active = true
+        AND ct.billing_type IN ('mensal', 'contract')
+        AND (${cli}::int IS NULL OR ct.client_id = ${cli}::int)
+      ORDER BY c.name, ct.id`,
+  ])
+
+  // Agenda: agrupa por contrato + mês da OS.
+  const grupos = new Map()
+  for (const e of entradas) {
+    const d = chaveData(e.entry_date)
+    const [y, m] = d.split('-').map(Number)
+    const k = `${e.contract_id || 'sem'}-${y}-${m}`
+    if (!grupos.has(k)) grupos.set(k, { e, month: m, year: y, entries: [] })
+    grupos.get(k).entries.push({ id: e.id, entry_date: d, hours: Number(e.hours) || 0, description: e.description || '' })
+  }
+
+  const agenda = await Promise.all([...grupos.entries()].map(async ([key, g]) => {
+    const ids = g.entries.map((x) => x.id)
+    const base = {
+      key: `agenda-${key}`,
+      origem: origemDaCobranca({ contract_billing_type: g.e.contract_billing_type || 'hora' }),
+      client_id: g.e.client_id, client_name: g.e.client_name,
+      contract_id: g.e.contract_id, contract_name: g.e.contract_name,
+      month: g.month, year: g.year,
+      time_entry_ids: ids, entries: g.entries, qtd_os: ids.length,
+      horas: round(g.entries.reduce((s, x) => s + x.hours, 0)),
+      requires_nf: g.e.require_nf !== false,
+    }
+    if (!g.e.contract_id) return { ...base, ...valores(null), aviso: 'OS sem contrato — vincule o contrato no Apontamento.' }
+    const r = await calcularFaturaAgenda(sql, { company_id, contract_id: g.e.contract_id, time_entry_ids: ids, month: g.month, year: g.year })
+    if (r.error) return { ...base, ...valores(null), aviso: r.error }
+    return { ...base, ...valores(r.calc), dias: r.calc.cobranca?.tipo === 'diaria' ? r.calc.cobranca.unidades : null }
+  }))
+
+  // Contrato fixo: uma pendência por competência sem fatura.
+  const contrato = []
+  for (const ct of contratosFixos) {
+    const ini = ct.inicio ? chaveData(ct.inicio).split('-').map(Number) : null
+    const faturadas = new Set((ct.faturadas || []).map(Number))
+    const comps = competenciasDoContrato({ inicio: ini && { y: ini[0], m: ini[1] }, hoje: { y: hy, m: hm }, year: ano, month: mes })
+      .filter((c) => !faturadas.has(c.year * 100 + c.month))
+    if (!comps.length) continue
+    const calc = calcContrato(ct)
+    for (const c of comps) {
+      contrato.push({
+        key: `contrato-${ct.id}-${c.year}-${c.month}`,
+        origem: ORIGENS.CONTRATO,
+        client_id: ct.client_id, client_name: ct.client_name,
+        contract_id: ct.id, contract_name: ct.name,
+        month: c.month, year: c.year,
+        time_entry_ids: [], entries: [], qtd_os: 0, horas: 0,
+        requires_nf: ct.require_nf !== false,
+        ...valores(calc),
+      })
+    }
+  }
+
+  const ordem = (p) => ORDEM_ORIGENS.indexOf(p.origem)
+  return [...agenda, ...contrato].sort((a, b) =>
+    (b.year * 100 + b.month) - (a.year * 100 + a.month)
+    || String(a.client_name || '').localeCompare(String(b.client_name || ''))
+    || ordem(a) - ordem(b))
+}
+
+// Demonstrativo de uma pendência, nos mesmos campos do card de fatura.
+function valores(calc) {
+  if (!calc) return { valor_nf: 0, imposto: 0, liquido: 0, victor_service: 0, victor_profit: 0, victor_tax_diff: 0, victor_total: 0, fabricio_total: 0, breakdown: null }
+  return {
+    valor_nf: calc.invoice_value,
+    imposto: calc.tax_amount,
+    liquido: round(calc.invoice_value - calc.tax_amount),
+    victor_service: calc.victor_service,
+    victor_profit: calc.victor_profit,
+    victor_tax_diff: calc.victor_tax_diff,
+    victor_total: calc.victor_total,
+    fabricio_total: calc.fabricio_total,
+    breakdown: calc,
+  }
+}
 export default async function handler(req, res) {
   if (!requireAuth(req, res)) return
   const sql = neon(process.env.DATABASE_URL)
 
+  if (req.method === 'GET' && req.query.action === 'pending') {
+    const { company_id, year, month, client_id } = req.query
+    if (!company_id) return res.status(400).json({ error: 'company_id é obrigatório' })
+    try {
+      const pending = await pendenciasDoPeriodo(sql, { company_id, year, month, client_id })
+      return res.status(200).json({ pending })
+    } catch (error) {
+      return res.status(500).json({ error: error.message })
+    }
+  }
+
   if (req.method === 'GET') {
     const { company_id, client_id, year } = req.query
-    const invoices = client_id
-      ? await sql`SELECT i.*, c.name as client_name, ct.name as contract_name FROM invoices i LEFT JOIN clients c ON c.id = i.client_id LEFT JOIN contracts ct ON ct.id = i.contract_id WHERE i.company_id = ${company_id} AND i.client_id = ${client_id} ORDER BY i.year DESC, i.month DESC`
-      : await sql`SELECT i.*, c.name as client_name, ct.name as contract_name FROM invoices i LEFT JOIN clients c ON c.id = i.client_id LEFT JOIN contracts ct ON ct.id = i.contract_id WHERE i.company_id = ${company_id} AND i.year = ${year||new Date().getFullYear()} ORDER BY i.month DESC, c.name ASC`
+    // contract_billing_type → origem do card (Agenda hora/diária × Contrato);
+    // nfse_status → selo "aguardando NF". Mesma escolha de nota de api/time-entries.js:
+    // vigente → cancelada mais recente → erro mais recente; `substituida` nunca.
+    const invoices = await sql`
+      SELECT i.*, c.name as client_name, ct.name as contract_name, ct.billing_type AS contract_billing_type,
+             nf.status AS nfse_status
+      FROM invoices i
+      LEFT JOIN clients c ON c.id = i.client_id
+      LEFT JOIN contracts ct ON ct.id = i.contract_id
+      LEFT JOIN LATERAL (
+        SELECT CASE WHEN ne.cancelled_at IS NOT NULL THEN 'cancelada' ELSE ne.status END AS status
+        FROM nfse_emissions ne
+        WHERE ne.invoice_id = i.id AND ne.status <> 'substituida'
+        ORDER BY CASE
+                   WHEN ne.cancelled_at IS NULL AND ne.status IN ('autorizada', 'enviada') THEN 0
+                   WHEN ne.status = 'cancelada' OR ne.cancelled_at IS NOT NULL THEN 1
+                   ELSE 2
+                 END,
+                 ne.id DESC
+        LIMIT 1
+      ) nf ON true
+      WHERE i.company_id = ${company_id}
+        AND (${client_id || null}::int IS NULL OR i.client_id = ${client_id || null}::int)
+        AND (${client_id || null}::int IS NOT NULL OR i.year = ${Number(year) || new Date().getFullYear()})
+      ORDER BY i.year DESC, i.month DESC, c.name ASC`
     return res.status(200).json({ invoices })
   }
 

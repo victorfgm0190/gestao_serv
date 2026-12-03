@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { semDescricao } from '../lib/semDescricao'
 import { useOutletContext, Link } from 'react-router-dom'
 import CopyButton from '../components/CopyButton'
@@ -6,6 +6,8 @@ import NFSeEmitirModal from '../components/NFSeEmitirModal'
 import { todayBR } from '../lib/dateUtils'
 import { PARAMS_PADRAO, parametrosFiscais, proLaboreDoMes } from '../../lib/taxCalc.js'
 import { faturaPelaAgenda } from '../../lib/contract-rule.js'
+import { ORDEM_ORIGENS, ROTULO_ORIGEM, totaisDoPeriodo } from '../../lib/billing-pending.js'
+import { statusFaturamento, grupoDoStatus, GRUPO_FATURAMENTO } from '../../lib/billing-status.js'
 
 const months = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez']
 
@@ -59,8 +61,16 @@ export default function Billing() {
   const [agendaForm, setAgendaForm] = useState({ client_id:'', contract_id:'', month: new Date().getMonth()+1, year: new Date().getFullYear(), invoice_number:'', emission_date: todayBR(), payment_date:'', notes:'', tax_percentage_used:'', tax_client_percent_used:'' })
   const [fiscalInfo, setFiscalInfo] = useState('')
   const [fiscalParams, setFiscalParams] = useState(PARAMS_PADRAO)
+  // "A faturar": visão calculada no backend (?action=pending), nunca gravada.
+  const [pending, setPending] = useState([])
+  const [pendingLoading, setPendingLoading] = useState(true)
+  const [pendingError, setPendingError] = useState('')
+  const [expandedOs, setExpandedOs] = useState(() => new Set())
+  const [faturando, setFaturando] = useState('')
+  const pendingReq = useRef(0)
 
   useEffect(() => { fetchAll() }, [activeCompany, filterYear])
+  useEffect(() => { fetchPending() }, [activeCompany, filterYear, filterMonth]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setFilterClient('') }, [activeCompany, filterMonth, filterYear])
   useEffect(() => { fetchFiscalParams(activeCompany.id).then(setFiscalParams) }, [activeCompany])
 
@@ -77,6 +87,64 @@ export default function Billing() {
       setClients((await cl.json()).clients || [])
     } catch(e) { console.error(e) }
     finally { setLoading(false) }
+  }
+
+  // Só a última requisição vale: trocar de mês rápido não pode deixar a lista antiga.
+  async function fetchPending() {
+    const req = ++pendingReq.current
+    setPendingLoading(true)
+    setPendingError('')
+    try {
+      const qs = `company_id=${activeCompany.id}&year=${filterYear}${filterMonth ? `&month=${filterMonth}` : ''}`
+      const r = await fetch(`/api/invoices?action=pending&${qs}`)
+      const d = await r.json().catch(() => ({}))
+      if (req !== pendingReq.current) return
+      if (!r.ok) { setPending([]); setPendingError(d.error || `HTTP ${r.status}`); return }
+      setPending(d.pending || [])
+    } catch {
+      if (req === pendingReq.current) { setPending([]); setPendingError('Erro de conexão com o servidor.') }
+    } finally {
+      if (req === pendingReq.current) setPendingLoading(false)
+    }
+  }
+
+  // Faturas e pendências andam juntas: gerar, editar ou excluir uma fatura muda as duas.
+  function recarregar() {
+    fetchAll()
+    fetchPending()
+  }
+
+  // Fatura uma pendência pela MESMA rota dos modais (POST /api/invoices), com os ids do
+  // grupo — a conta gravada é a mesma que o card mostrou. Gera o A Receber como sempre.
+  async function faturarPendente(p) {
+    const nf = p.requires_nf ? '' : '\n\nNF não exigível (contrato sem NF).'
+    const oque = p.origem === 'contrato' ? `Contrato ${p.contract_name || ''}` : `${p.qtd_os} OS — ${p.contract_name || ''}`
+    if (!confirm(`Faturar ${p.client_name} ${months[p.month-1]}/${p.year}?\n${oque}\nValor NF: ${fmt(p.valor_nf)}\nEmissão: hoje${nf}`)) return
+    setFaturando(p.key)
+    try {
+      const emission_date = todayBR()
+      const body = p.origem === 'contrato'
+        ? { company_id: activeCompany.id, client_id: p.client_id, contract_id: p.contract_id, month: p.month, year: p.year, billing_type: 'contract', emission_date }
+        : { company_id: activeCompany.id, client_id: p.client_id, contract_id: p.contract_id, month: p.month, year: p.year, billing_type: 'agenda', time_entry_ids: p.time_entry_ids, emission_date }
+      const res = await fetch('/api/invoices', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok || !data.invoice) { alert('Erro: ' + (data.error || `HTTP ${res.status}`)); return }
+      autoUpdateFiscalSettings(emission_date)
+      if (data.apuracao && data.apuracao.ok === false) alert(`Fatura gerada, mas a competência não foi reapurada: ${data.apuracao.error}`)
+    } catch {
+      alert('Erro de conexão com o servidor.')
+    } finally {
+      setFaturando('')
+      recarregar()
+    }
+  }
+
+  function toggleOs(key) {
+    setExpandedOs(prev => {
+      const n = new Set(prev)
+      if (n.has(key)) n.delete(key); else n.add(key)
+      return n
+    })
   }
 
   async function fetchEntries(client_id, month, year) {
@@ -318,7 +386,7 @@ export default function Billing() {
       setEditInvoice(null)
       setInstallments([])
       setSelectedInstallment('')
-      fetchAll()
+      recarregar()
       autoUpdateFiscalSettings(contractForm.emission_date)
       if (data.breakdown) {
         const b = data.breakdown
@@ -348,7 +416,7 @@ export default function Billing() {
       setEditInvoice(null)
       setTimeEntries([])
       setSelectedEntries([])
-      fetchAll()
+      recarregar()
       autoUpdateFiscalSettings(agendaForm.emission_date)
       if (data.breakdown) {
         const b = data.breakdown
@@ -368,7 +436,7 @@ export default function Billing() {
       body: JSON.stringify({ id: invoice.id, status:'recebido', paid_at })
     })
     const data = await res.json()
-    if (data.success) { fetchAll(); alert('Recebido! Contas a pagar geradas para Victor e Fabrício.') }
+    if (data.success) { recarregar(); alert('Recebido! Contas a pagar geradas para Victor e Fabrício.') }
   }
 
   async function estornarFatura(invoice) {
@@ -379,14 +447,17 @@ export default function Billing() {
     })
     const data = await res.json()
     if (res.status === 400) { alert('⚠️ ' + data.error); return }
-    if (data.success) { fetchAll(); alert('Fatura estornada. Lançamentos de Pagar Victor e Fabrício removidos.') }
+    if (data.success) { recarregar(); alert('Fatura estornada. Lançamentos de Pagar Victor e Fabrício removidos.') }
     else { alert('Erro: ' + (data.error || 'Falha ao estornar')) }
   }
 
   async function deleteInvoice(id) {
     if (!confirm('Excluir fatura?')) return
-    await fetch('/api/invoices', { method:'DELETE', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ id }) })
-    fetchAll()
+    const r = await fetch('/api/invoices', { method:'DELETE', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ id }) })
+    if (!r.ok) { const d = await r.json().catch(() => ({})); alert('Erro: ' + (d.error || `HTTP ${r.status}`)) }
+    // Excluir apaga a fatura e, com ela, o vínculo (time_entry_ids / contrato+mês):
+    // as OS e o mês do contrato voltam para "A faturar".
+    recarregar()
   }
 
   function openEditInvoice(inv) {
@@ -468,17 +539,32 @@ export default function Billing() {
 
   // Filtros de mês (0 = todos) e cliente aplicados no frontend
   const invoicesByMonth = invoices.filter(inv => filterMonth === 0 || inv.month === filterMonth)
-  // Clientes com fatura no mês/ano selecionado (derivado antes do filtro de cliente)
+  // Clientes com fatura OU pendência no mês/ano selecionado (antes do filtro de cliente)
   const clientsWithInvoices = Array.from(
-    invoicesByMonth.reduce((map, inv) => {
-      if (inv.client_id != null && !map.has(inv.client_id)) map.set(inv.client_id, inv.client_name || 'Sem cliente')
+    [...invoicesByMonth, ...pending].reduce((map, row) => {
+      if (row.client_id != null && !map.has(row.client_id)) map.set(row.client_id, row.client_name || 'Sem cliente')
       return map
     }, new Map()),
     ([id, name]) => ({ id, name })
-  )
+  ).sort((a, b) => String(a.name).localeCompare(String(b.name)))
   const filteredInvoices = filterClient
     ? invoicesByMonth.filter(inv => String(inv.client_id) === String(filterClient))
     : invoicesByMonth
+  const filteredPending = filterClient
+    ? pending.filter(p => String(p.client_id) === String(filterClient))
+    : pending
+  const totais = totaisDoPeriodo(filteredPending, filteredInvoices)
+  const ROTULO_CARD = { agenda_hora: 'Agenda por hora', agenda_diaria: 'Agenda diária', contrato: 'Contrato mensal' }
+  const ORIGEM_CHIP = {
+    agenda_hora: 'bg-purple-100 dark:bg-purple-500/20 text-purple-700 dark:text-purple-300',
+    agenda_diaria: 'bg-fuchsia-100 dark:bg-fuchsia-500/20 text-fuchsia-700 dark:text-fuchsia-300',
+    contrato: 'bg-blue-100 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300',
+  }
+  const SELO_SEM_NF = (
+    <span className="px-2 py-0.5 rounded-full text-xs bg-amber-100 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-300 dark:border-amber-500/30" title="Contrato sem NF: não emite NFS-e e não entra no DAS, INSS, Fator R nem no rateio por cliente.">
+      NF não exigível
+    </span>
+  )
 
   return (
     <div className="p-8">
@@ -552,6 +638,78 @@ export default function Billing() {
         </div>
       )}
 
+      {/* Totais do recorte (empresa, mês/ano, cliente): faturado + a faturar, em Valor NF. */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+        {[...ORDEM_ORIGENS.map(o => [o, ROTULO_CARD[o]]), ['liquido', 'Líquido de impostos']].map(([k, label]) => (
+          <div key={k} className="bg-surface shadow-sm dark:shadow-none border border-border rounded-xl p-4" title={k === 'liquido' ? 'Valor NF − imposto, das três origens (faturado + a faturar).' : 'Valor NF do período: faturado + a faturar.'}>
+            <p className="text-muted text-xs font-medium uppercase tracking-wider">{label}</p>
+            <p className="text-text text-xl font-bold mt-1">{fmt(totais[k].total)}</p>
+            <p className={`text-xs mt-1 ${totais[k].a_faturar > 0 ? 'text-sky-700 dark:text-sky-400' : 'text-subtle'}`}>a faturar: {fmt(totais[k].a_faturar)}</p>
+          </div>
+        ))}
+      </div>
+
+      <div className="mb-8">
+        <div className="flex items-center gap-2 mb-3">
+          <h3 className="text-lg font-semibold text-text">A faturar</h3>
+          {!pendingLoading && <span className="text-subtle text-xs">{filteredPending.length} {filteredPending.length === 1 ? 'item' : 'itens'}</span>}
+        </div>
+        {pendingLoading ? <div className="text-subtle text-sm">Calculando pendências...</div>
+          : pendingError ? <div className="text-red-700 dark:text-red-400 text-sm">Não foi possível calcular as pendências: {pendingError}</div>
+          : filteredPending.length === 0 ? <div className="text-subtle text-sm">Nada pendente de faturamento neste período.</div>
+          : (
+          <div className="space-y-3">
+            {filteredPending.map(p => {
+              const aberto = expandedOs.has(p.key)
+              const podeFaturar = !p.aviso && p.valor_nf > 0 && !faturando
+              return (
+                <div key={p.key} className="bg-surface shadow-sm dark:shadow-none border border-dashed border-sky-300 dark:border-sky-500/40 rounded-xl p-5">
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 mb-2 flex-wrap">
+                        <span className="px-2 py-0.5 bg-indigo-100 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-400 text-xs rounded-full">{p.client_name}</span>
+                        <span className="text-muted text-xs">{months[p.month-1]}/{p.year}</span>
+                        <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-sky-100 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300">a faturar</span>
+                        <span className={`px-2 py-0.5 rounded-full text-xs ${ORIGEM_CHIP[p.origem]}`}>{ROTULO_ORIGEM[p.origem]}</span>
+                        {!p.requires_nf && SELO_SEM_NF}
+                      </div>
+                      {p.contract_name && <p className="text-muted text-sm mb-1">{p.contract_name}</p>}
+                      {p.qtd_os > 0 && (
+                        <p className="text-subtle text-xs mb-2">
+                          {p.qtd_os} OS · {Number(p.horas).toFixed(2).replace('.', ',')}h{p.dias != null ? ` · ${p.dias} ${p.dias === 1 ? 'diária' : 'diárias'}` : ''}
+                        </p>
+                      )}
+                      {p.aviso && <p className="text-amber-700 dark:text-amber-300 text-xs mb-2">⚠️ {p.aviso}</p>}
+                      <Demonstrativo fmt={fmt} v={{ invoice_value: p.valor_nf, tax_amount: p.imposto, victor_tax_diff: p.victor_tax_diff, victor_service: p.victor_service, victor_profit: p.victor_profit, victor_total: p.victor_total, fabricio_total: p.fabricio_total }} />
+                      {aberto && p.entries.length > 0 && (
+                        <div className="mt-2 bg-surface-2/50 rounded-lg p-2 text-xs space-y-1">
+                          {p.entries.map(e => (
+                            <div key={e.id} className="flex gap-3">
+                              <span className="text-muted w-20 shrink-0">{e.entry_date.split('-').reverse().join('/')}</span>
+                              <span className="text-text w-14 shrink-0 text-right">{Number(e.hours).toFixed(2).replace('.', ',')}h</span>
+                              <span className="text-text-3 flex-1 truncate" title={e.description}>{e.description || '(sem descrição)'}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex flex-col gap-2 shrink-0 items-end">
+                      <button onClick={() => faturarPendente(p)} disabled={!podeFaturar} className="px-3 py-1 bg-sky-700 hover:bg-sky-600 text-white rounded-lg text-xs disabled:opacity-40 disabled:cursor-not-allowed">
+                        {faturando === p.key ? 'Faturando...' : '🧾 Faturar'}
+                      </button>
+                      {p.qtd_os > 0 && (
+                        <button onClick={() => toggleOs(p.key)} className="text-xs text-sky-700 dark:text-sky-400 hover:underline">{aberto ? 'ocultar OS' : 'ver OS'}</button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        )}
+      </div>
+
+      <h3 className="text-lg font-semibold text-text mb-3">Faturadas</h3>
       {loading ? <div className="text-subtle text-sm">Carregando...</div> : filteredInvoices.length === 0 ? (
         <div className="text-center py-16 text-faint"><p className="text-4xl mb-3">🧾</p><p>Nenhuma fatura gerada.</p></div>
       ) : (
@@ -560,30 +718,23 @@ export default function Billing() {
             <div key={inv.id} className="bg-surface shadow-sm dark:shadow-none border border-border rounded-xl p-5">
               <div className="flex items-start justify-between gap-4">
                 <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-2">
+                  <div className="flex items-center gap-2 mb-2 flex-wrap">
                     <span className="px-2 py-0.5 bg-indigo-100 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-400 text-xs rounded-full">{inv.client_name}</span>
                     <span className="text-muted text-xs">{months[inv.month-1]}/{inv.year}</span>
                     {inv.invoice_number && <span className="text-subtle text-xs">NF: {inv.invoice_number}</span>}
                     <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${STATUS_COLORS[inv.status]||'bg-surface-3 text-muted'}`}>{inv.status}</span>
                     <span className="text-faint text-xs">{inv.billing_type==='contract'?'📄 Contrato':inv.billing_type==='projeto'?'📦 Projeto':'📅 Agenda'}</span>
-                    {inv.require_nf === false && (
-                      <span className="px-2 py-0.5 rounded-full text-xs bg-amber-100 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-300 dark:border-amber-500/30" title="Contrato sem NF: não entra no DAS, INSS, Fator R nem no rateio por cliente.">
-                        Sem NF — fora da apuração
+                    {inv.require_nf === false && SELO_SEM_NF}
+                    {/* NF exigida e ainda não autorizada (nenhuma, só enviada, cancelada ou
+                        com erro) — o mesmo grupo "NF pendente" do Apontamento. */}
+                    {grupoDoStatus(statusFaturamento({ invoice_id: inv.id, nfse_status: inv.nfse_status, requer_nf: inv.require_nf })) === GRUPO_FATURAMENTO.NF_PENDENTE && (
+                      <span className="px-2 py-0.5 rounded-full text-xs bg-orange-100 dark:bg-orange-500/15 text-orange-700 dark:text-orange-300 border border-orange-300 dark:border-orange-500/30" title={inv.nfse_status ? `Última NFS-e: ${inv.nfse_status}` : 'Nenhuma NFS-e emitida para esta fatura.'}>
+                        aguardando NF
                       </span>
                     )}
                   </div>
                   {inv.contract_name && <p className="text-muted text-sm mb-2">{inv.contract_name}</p>}
-                  <div className="bg-surface-2 rounded-lg p-3 space-y-1 text-xs">
-                    <div className="flex justify-between"><span className="text-muted">Valor NF</span><span className="text-text font-medium">{fmt(inv.invoice_value)}</span></div>
-                    {parseFloat(inv.tax_amount)>0 && <div className="flex justify-between"><span className="text-muted">Imposto</span><span className="text-red-700 dark:text-red-400">-{fmt(inv.tax_amount)}</span></div>}
-                    {parseFloat(inv.victor_tax_diff)>0 && <div className="flex justify-between"><span className="text-muted">Diferença NF → imposto Victor</span><span className="text-orange-700 dark:text-orange-400">{fmt(inv.victor_tax_diff)}</span></div>}
-                    <div className="border-t border-border-strong pt-1 mt-1 space-y-1">
-                      <div className="flex justify-between"><span className="text-muted">Victor serviço</span><span className="text-blue-700 dark:text-blue-300">{fmt(inv.victor_service)}</span></div>
-                      <div className="flex justify-between"><span className="text-muted">Victor lucro</span><span className="text-blue-700 dark:text-blue-300">{fmt(inv.victor_profit)}</span></div>
-                      <div className="flex justify-between font-semibold"><span className="text-text-3">Victor TOTAL</span><span className="text-blue-700 dark:text-blue-400">{fmt(inv.victor_total)}</span></div>
-                    </div>
-                    <div className="flex justify-between font-semibold border-t border-border-strong pt-1"><span className="text-text-3">Fabrício TOTAL</span><span className="text-purple-700 dark:text-purple-400">{fmt(inv.fabricio_total)}</span></div>
-                  </div>
+                  <Demonstrativo fmt={fmt} v={inv} />
                 </div>
                 <div className="flex flex-col gap-2 shrink-0">
                   {inv.status==='pendente' && <button onClick={()=>markReceived(inv)} className="px-3 py-1 bg-green-700 hover:bg-green-600 text-white rounded-lg text-xs">✓ Recebi</button>}
@@ -1034,6 +1185,24 @@ export default function Billing() {
           </div>
         </div>
       )}
+    </div>
+  )
+}
+
+// Demonstrativo do card — o mesmo para fatura gerada e pendência, para as duas
+// listas lerem igual. Só exibe: os números vêm prontos do backend.
+function Demonstrativo({ v, fmt }) {
+  return (
+    <div className="bg-surface-2 rounded-lg p-3 space-y-1 text-xs">
+      <div className="flex justify-between"><span className="text-muted">Valor NF</span><span className="text-text font-medium">{fmt(v.invoice_value)}</span></div>
+      {parseFloat(v.tax_amount)>0 && <div className="flex justify-between"><span className="text-muted">Imposto</span><span className="text-red-700 dark:text-red-400">-{fmt(v.tax_amount)}</span></div>}
+      {parseFloat(v.victor_tax_diff)>0 && <div className="flex justify-between"><span className="text-muted">Diferença NF → imposto Victor</span><span className="text-orange-700 dark:text-orange-400">{fmt(v.victor_tax_diff)}</span></div>}
+      <div className="border-t border-border-strong pt-1 mt-1 space-y-1">
+        <div className="flex justify-between"><span className="text-muted">Victor serviço</span><span className="text-blue-700 dark:text-blue-300">{fmt(v.victor_service)}</span></div>
+        <div className="flex justify-between"><span className="text-muted">Victor lucro</span><span className="text-blue-700 dark:text-blue-300">{fmt(v.victor_profit)}</span></div>
+        <div className="flex justify-between font-semibold"><span className="text-text-3">Victor TOTAL</span><span className="text-blue-700 dark:text-blue-400">{fmt(v.victor_total)}</span></div>
+      </div>
+      <div className="flex justify-between font-semibold border-t border-border-strong pt-1"><span className="text-text-3">Fabrício TOTAL</span><span className="text-purple-700 dark:text-purple-400">{fmt(v.fabricio_total)}</span></div>
     </div>
   )
 }

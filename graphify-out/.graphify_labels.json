@@ -73,10 +73,16 @@
   "71": "dotenv",
   "72": "Demands.jsx",
   "73": "mailparser",
+  "74": "tipoDaRegra",
   "75": "victor-tabulado.js",
+  "76": "nfse-setup-check.test.js",
   "77": "NFSeAcoesModal.jsx",
+  "78": "admin.js",
+  "79": "billing-pending.js",
   "80": "anexo_viii-tabela-correlacao-v01-02-00-20261026_ccf1d3ec.md",
   "81": "README.md",
   "82": "anexo-c-indop-ibscbs-snnfse-v1.01_9a362079.md",
-  "83": "anexovii-indop_ibscbs_v1-03-00-nt009_ffa157ef.md"
+  "83": "anexovii-indop_ibscbs_v1-03-00-nt009_ffa157ef.md",
+  "84": "nf-override.test.js",
+  "85": "EmailRules.jsx"
 }

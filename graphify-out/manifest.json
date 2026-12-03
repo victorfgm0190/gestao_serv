@@ -60,8 +60,8 @@
     "semantic_hash": ""
   },
   "api/invoices.js": {
-    "mtime": 1792856309.2594316,
-    "ast_hash": "b951428cdb864216ce3579cc4fb30433",
+    "mtime": 1796334201.1987305,
+    "ast_hash": "865aceedf5306a6bacabe23eaf4c2775",
     "semantic_hash": ""
   },
   "api/payable-payments.js": {
@@ -130,8 +130,8 @@
     "semantic_hash": ""
   },
   "src/pages/Billing.jsx": {
-    "mtime": 1796224225.6019876,
-    "ast_hash": "8cc99ba4b4c508ca9b8a058e4d96abc4",
+    "mtime": 1796334329.5308702,
+    "ast_hash": "a8bbce539f75ce8d47c2873e462ee59c",
     "semantic_hash": ""
   },
   "src/pages/Clientes.jsx": {
@@ -962,6 +962,16 @@
   "lib/contract-fields.test.js": {
     "mtime": 1796224239.1271737,
     "ast_hash": "525661323aead1840d0f79b424d46d85",
+    "semantic_hash": ""
+  },
+  "lib/billing-pending.js": {
+    "mtime": 1796334126.0684562,
+    "ast_hash": "45f4ec4c3fa29182e4f14504e2339fe1",
+    "semantic_hash": ""
+  },
+  "lib/billing-pending.test.js": {
+    "mtime": 1796334130.6842446,
+    "ast_hash": "35018c8fabae17abca9f9f53a0cf03e6",
     "semantic_hash": ""
   }
 }

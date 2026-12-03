@@ -113,7 +113,7 @@ notes = COALESCE(NULLIF(notes,'') || ' | ', '') || 'Estornado em ' ||
 | `clients`, `email-rules`, `demands`, `ingest-email`, `cron-sync`, `reclassify-demands` | Cadastros e ingestão de demandas por e-mail |
 | `financial-rules`, `contracts` | CRUD de regras/contratos. PUT de regra por diária regrava OS em aberto |
 | `time-entries` | Apontamento; `PUT ?action=move-date`, `POST ?action=copy` (409 se faturada) |
-| `invoices` | **Coração do faturamento** (`calcContrato`, `calcAgenda`, `?action=preview`); cria receivable; reapura a competência (best-effort) |
+| `invoices` | **Coração do faturamento** (`calcContrato`, `calcAgenda`, `?action=preview`, `GET ?action=pending`); cria receivable; reapura a competência (best-effort) |
 | `receivables` | PATCH `pago` gera payables; `estorno` reverte |
 | `payables-victor` | Lista/breakdown (`?breakdown=true`); `?action=pagar-distribuido` (pool), `pagar-com-rateio` (prévia por padrão, `aplicar:true` grava), `calcular-distribuicao` (só leitura), `compensacoes`, `rastreamento`, `pagar-compensacao` |
 | `payables-fabricio` | Lista + demonstrativo; compensação |
@@ -191,6 +191,9 @@ manda (`lib/contract-rule.js`).
 3. Registros `origin='faturamento'` são protegidos (403): remover = estornar fatura/recebimento.
 4. Estorno bloqueia se payable já pago; chama `desfazerAbatimentoFiscal()` (`lib/fiscal-unlink.js`) **antes** de apagar (unidade de reversão = mês).
 5. Status de pagamento: soma 0 → pendente; parcial; ≥ total → pago (`PAID_EPSILON`, `lib/payment-status.js`).
+
+### A faturar (`GET /api/invoices?action=pending`, `lib/billing-pending.js`)
+Visão calculada, nunca gravada. Agenda: OS de contrato hora/dia fora de todo `time_entry_ids`, agrupada por contrato + mês da OS, valor via `calcularFaturaAgenda`. Contrato: fixo ativo (`mensal|contract`) sem fatura no mês (`contract_id` + month/year; legada sem contrato do mesmo cliente cobre), do início (criação ou 1ª fatura) até o mês corrente, via `calcContrato`. `requires_nf` = `contracts.require_nf` (não existe flag em `financial_rules` — decisão do Victor, 2026-12-03). O "Faturar" da tela manda os mesmos ids ao POST. `contract_months` não participa.
 
 ### Apuração fiscal → hist. §1 e §4
 - `calcularApuracao()` é o núcleo único de `?action=apurar` e da memória de cálculo. RBT12/folha de 12 meses, Fator R (`>= 0.28 − 1e-9`, `FATOR_R_EPSILON`), DAS, INSS (11% do pró-labore), honorários.
