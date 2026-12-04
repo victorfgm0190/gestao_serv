@@ -14,6 +14,7 @@ import { recalcularDia } from './time-entries.js'
 // POST ?action=migrate-ibscbs         (idempotente — leiaute da DPS e grupo IBS/CBS por emitente)
 // POST ?action=migrate-contract-avulso (idempotente — calendário de meses do contrato avulso)
 // POST ?action=migrate-contract-end   (idempotente — encerramento de contrato: último mês cobrável)
+// POST ?action=migrate-processos      (idempotente — módulo Gestão de Processos, tabelas proc_*)
 //
 // ── Por que estornar e não marcar status='estornado' ────────────────────────────────
 // Nenhuma destas tabelas tem 'estornado' no vocabulário de status:
@@ -397,6 +398,52 @@ async function migrateContractEnd(sql, req, res) {
   return res.status(200).json({ success: true, colunas: cols, contratos_inativos: inativos })
 }
 
+// Gestão de Processos (api/processes.js): projetos livres (ex.: "Reforma Tributária")
+// com clientes das duas empresas, etapas e check por cliente em cada etapa.
+// NÃO reaproveita `projects`: ela é legada, está vazia e é alvo de FK de email_rules,
+// demands e time_entries. Tabelas novas com prefixo proc_. Sem company_id: o projeto
+// atravessa as empresas; a empresa do cliente vem de client_companies.
+async function migrateProcessos(sql, req, res) {
+  const legado = await sql`SELECT COUNT(*)::int AS linhas FROM projects`
+  await sql`CREATE TABLE IF NOT EXISTS proc_projects (
+    id SERIAL PRIMARY KEY,
+    nome TEXT NOT NULL,
+    descricao TEXT,
+    status TEXT NOT NULL DEFAULT 'ativo' CHECK (status IN ('ativo','pausado','concluido')),
+    data_inicio DATE,
+    data_prevista DATE,
+    created_at TIMESTAMPTZ DEFAULT now()
+  )`
+  await sql`CREATE TABLE IF NOT EXISTS proc_project_clients (
+    id SERIAL PRIMARY KEY,
+    project_id INT NOT NULL REFERENCES proc_projects(id) ON DELETE CASCADE,
+    client_id INT NOT NULL REFERENCES clients(id),
+    UNIQUE (project_id, client_id)
+  )`
+  await sql`CREATE TABLE IF NOT EXISTS proc_stages (
+    id SERIAL PRIMARY KEY,
+    project_id INT NOT NULL REFERENCES proc_projects(id) ON DELETE CASCADE,
+    nome TEXT NOT NULL,
+    descricao TEXT,
+    ordem INT NOT NULL DEFAULT 0,
+    created_at TIMESTAMPTZ DEFAULT now()
+  )`
+  await sql`CREATE TABLE IF NOT EXISTS proc_stage_checks (
+    id SERIAL PRIMARY KEY,
+    stage_id INT NOT NULL REFERENCES proc_stages(id) ON DELETE CASCADE,
+    client_id INT NOT NULL REFERENCES clients(id),
+    concluido BOOLEAN NOT NULL DEFAULT false,
+    concluido_em TIMESTAMPTZ,
+    observacao TEXT,
+    UNIQUE (stage_id, client_id)
+  )`
+  await sql`CREATE INDEX IF NOT EXISTS proc_stages_project_idx ON proc_stages (project_id, ordem)`
+  const cols = await sql`
+    SELECT table_name, column_name, data_type, is_nullable FROM information_schema.columns
+    WHERE table_name IN ('proc_projects','proc_project_clients','proc_stages','proc_stage_checks') ORDER BY table_name, ordinal_position`
+  return res.status(200).json({ success: true, projects_legado_linhas: legado[0].linhas, colunas: cols })
+}
+
 export default async function handler(req, res) {
   if (!requireAdmin(req, res)) return
   const sql = neon(process.env.DATABASE_URL)
@@ -409,7 +456,8 @@ export default async function handler(req, res) {
     if (req.query.action === 'migrate-ibscbs') return migrateIbscbs(sql, req, res)
     if (req.query.action === 'migrate-contract-avulso') return migrateContractAvulso(sql, req, res)
     if (req.query.action === 'migrate-contract-end') return migrateContractEnd(sql, req, res)
-    return res.status(400).json({ error: 'action inválida. Use ?action=estornar-periodo, ?action=migrate-billing-type, ?action=migrate-nf-override, ?action=migrate-ibscbs, ?action=migrate-contract-avulso ou ?action=migrate-contract-end' })
+    if (req.query.action === 'migrate-processos') return migrateProcessos(sql, req, res)
+    return res.status(400).json({ error: 'action inválida. Use ?action=estornar-periodo, ?action=migrate-billing-type, ?action=migrate-nf-override, ?action=migrate-ibscbs, ?action=migrate-contract-avulso, ?action=migrate-contract-end ou ?action=migrate-processos' })
   } catch (error) {
     console.error('admin:', error)
     return res.status(500).json({ error: error.message })

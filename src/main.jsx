@@ -13,6 +13,7 @@ import Contracts from './pages/Contracts'
 import Financial from './pages/Financial'
 import Billing from './pages/Billing'
 import FiscalObligations from './pages/FiscalObligations'
+import Processes from './pages/Processes'
 import Login from './pages/Login'
 import Users from './pages/Users'
 import Settings from './pages/Settings'
@@ -52,6 +53,8 @@ createRoot(document.getElementById('root')).render(
           <Route path="financial" element={<Financial />} />
           <Route path="billing" element={<Billing />} />
           <Route path="fiscal" element={<FiscalObligations />} />
+          <Route path="processos" element={<Processes />} />
+          <Route path="processos/:id" element={<Processes />} />
           <Route path="settings" element={<Settings />} />
           <Route path="configuracao/nfse" element={<NFSeSettings />} />
           <Route path="configuracao/nfse-emitente" element={<NFSeEmitterSettings />} />

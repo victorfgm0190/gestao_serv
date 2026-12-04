@@ -164,6 +164,9 @@ export default function Layout() {
           <NavLink to="/fiscal" className={navClass}>
             <span>🏛️</span> Apuração Fiscal
           </NavLink>
+          <NavLink to="/processos" className={navClass}>
+            <span>🗂️</span> Processos
+          </NavLink>
           <NavLink to="/settings" className={navClass}>
             <span>⚙️</span> Configurações
           </NavLink>

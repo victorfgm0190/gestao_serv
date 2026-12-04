@@ -91,6 +91,8 @@ WHERE table_schema = 'public' ORDER BY table_name, ordinal_position;
 - **`fiscal_allocations`** — rateio por cliente: `obligation_id` (CASCADE), `client_id, invoice_id, payable_victor_id, payable_payment_id` (CASCADE), `amount, provisioned, adjustment, from_service, from_profit, basis (proporcional_nf|consumo_payable)`.
 - **`payment_sources`** — trilha origem → destino: `company_id, source_type (service|profit|compensation_fabricio), client_id, month, year (competência da ORIGEM), destination_category (pro_labore|escritorio|das|inss|lucros|pagar_fabricio|impostos|…), amount, payment_id` (CASCADE), `fabricio_compensation_id` (CASCADE), `fiscal_payment_id` (CASCADE), `notes`. `payment_id NULL` = crédito disponível (compensação) ou absorção de imposto.
 
+- **`proc_projects` / `proc_project_clients` / `proc_stages` / `proc_stage_checks`** — módulo Gestão de Processos (`POST /api/admin?action=migrate-processos`). Sem `company_id`: o projeto atravessa as empresas (empresa do cliente via `client_companies`). `projects` legada **não** é reaproveitada (vazia, mas alvo de FK de `email_rules`/`demands`/`time_entries`). Desvincular cliente apaga os checks dele; `concluido_em` = now() ao marcar (preserva se já marcado), null ao desmarcar.
+
 Sem CHECK nos vocabulários: valor fora da lista não é rejeitado, só some dos filtros.
 
 ### ⚠️ Vocabulários de status (não existe `estornado`)
@@ -123,6 +125,7 @@ notes = COALESCE(NULLIF(notes,'') || ' | ', '') || 'Estornado em ' ||
 | `export-os`, `export-payables-fabricio` | Excel (export espelha TODO o recorte da tela, inclusive ocultar R$ 0,00) |
 | `admin` | `?action=estornar-periodo` (`dry_run` padrão), `migrate-billing-type` |
 | `settings` | Parâmetros fiscais da empresa |
+| `processes` | Gestão de Processos (`?action=` list/get/create/update/delete-project, set-clients, create/update/delete/reorder-stages, toggle-check, check-all-stage) |
 | `nfse-*` | Emissão/substituição/lista/validação da NFS-e |
 
 **Legado/morto:** `finance.js` (não usar), `contract-months.js` (calculador antigo), endpoints `setup-*`/`migrate-*` one-off.
@@ -132,7 +135,7 @@ notes = COALESCE(NULLIF(notes,'') || ' | ', '') || 'Estornado em ' ||
 ## 5. Telas (`/src/pages/`) — detalhes → hist. §3
 
 `/` Dashboard · `/demands` · `/email-rules` · `/time-entries` (apontamento, calendário com arrastar/soltar) ·
-`/financial-rules` · `/contracts` · `/financial` (A Receber, Pagar Fab, **Pagar Victor** com visões 📋 Tabela /
+`/financial-rules` · `/contracts` · `/processos` (Gestão de Processos: projetos × etapas × check por cliente) · `/financial` (A Receber, Pagar Fab, **Pagar Victor** com visões 📋 Tabela /
 🗂️ Cards / 🔎 Rastreio, Histórico; toggle competência/fiscal/caixa) · `/fiscal` (apuração) · `/billing` (faturamento).
 
 ### Tema claro/escuro (tokens)
