@@ -1,5 +1,95 @@
 import { useState, useEffect } from 'react'
 import { useCNPJConsulta, aplicarDados } from '../lib/useCNPJConsulta'
+import SubclienteForm from '../components/SubclienteForm'
+import { formatarCnpj } from '../../lib/cnpj.js'
+
+// Subclientes / empresas do grupo (client_units): cadastro global do cliente, usado
+// na Gestão de Processos (check por subcliente). Grava na hora, independente do
+// "Salvar" do cliente. Não há exclusão: inativar tira dos seletores de projeto.
+function SubclientesSection({ clientId }) {
+  const [units, setUnits] = useState(null)
+  const [erro, setErro] = useState('')
+  const [novo, setNovo] = useState(false)
+  const [editando, setEditando] = useState(null)
+
+  useEffect(() => {
+    fetch(`/api/processes?action=list-units&client_id=${clientId}`)
+      .then(async (r) => {
+        const d = await r.json().catch(() => ({}))
+        if (!r.ok) throw new Error(d.error || `Erro ${r.status}`)
+        setUnits(d.units || [])
+      })
+      .catch((e) => { setErro(e.message); setUnits([]) })
+  }, [clientId])
+
+  const substituir = (u) => setUnits((l) => {
+    const ja = l.some((x) => x.id === u.id)
+    return ja ? l.map((x) => (x.id === u.id ? u : x)) : [...l, u]
+  })
+
+  async function alternarAtivo(u) {
+    if (u.ativo && !confirm(`Inativar "${u.nome}"? Ele deixa de aparecer para novos projetos (continua nos projetos em que já está).`)) return
+    setErro('')
+    try {
+      const r = await fetch('/api/processes?action=update-unit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: u.id, ativo: !u.ativo }),
+      })
+      const d = await r.json().catch(() => ({}))
+      if (!r.ok) throw new Error(d.error || `Erro ${r.status}`)
+      substituir(d.unit)
+    } catch (e) {
+      setErro(e.message)
+    }
+  }
+
+  return (
+    <div className="border-t border-border pt-4">
+      <div className="flex items-center justify-between mb-3">
+        <p className="text-xs text-subtle uppercase tracking-wider">Subclientes / Empresas do grupo</p>
+        {!novo && (
+          <button onClick={() => { setNovo(true); setEditando(null) }} className="text-xs text-blue-700 dark:text-blue-400 hover:underline">
+            + novo subcliente
+          </button>
+        )}
+      </div>
+      {units === null ? (
+        <p className="text-xs text-subtle">Carregando...</p>
+      ) : units.length === 0 && !novo ? (
+        <p className="text-xs text-faint">Nenhum subcliente. Use quando o cliente agrupa várias empresas/CNPJs (o check dos processos passa a ser por empresa).</p>
+      ) : (
+        <div className="space-y-1.5">
+          {units.map((u) => editando === u.id ? (
+            <SubclienteForm
+              key={u.id}
+              clientId={clientId}
+              inicial={u}
+              onSaved={(x) => { substituir(x); setEditando(null) }}
+              onCancel={() => setEditando(null)}
+            />
+          ) : (
+            <div key={u.id} className={`flex items-center gap-3 px-3 py-2 rounded-lg bg-surface-2 text-sm ${u.ativo ? '' : 'opacity-60'}`}>
+              <span className="flex-1 min-w-0 truncate text-text">{u.nome}</span>
+              <span className="text-xs text-muted font-mono">{u.cnpj ? formatarCnpj(u.cnpj) : '—'}</span>
+              {!u.ativo && <span className="text-[10px] px-1.5 py-0.5 rounded border border-border text-subtle">inativo</span>}
+              <button onClick={() => { setEditando(u.id); setNovo(false) }} className="text-xs text-muted hover:text-blue-700 dark:hover:text-blue-400">Editar</button>
+              <button onClick={() => alternarAtivo(u)} className="text-xs text-muted hover:text-amber-700 dark:hover:text-amber-400">
+                {u.ativo ? 'Inativar' : 'Reativar'}
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+      {novo && (
+        <div className="mt-2">
+          <SubclienteForm clientId={clientId} onSaved={(u) => { substituir(u); setNovo(false) }} onCancel={() => setNovo(false)} />
+        </div>
+      )}
+      {erro && <p className="text-red-700 dark:text-red-400 text-xs mt-2">{erro}</p>}
+    </div>
+  )
+}
 
 const COMPANIES = [
   { id: 1, name: 'Lumen', badge: 'bg-blue-100 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300 border border-blue-300 dark:border-blue-500/40' },
@@ -342,6 +432,14 @@ export default function Clientes() {
                   ))}
                 </div>
               </div>
+
+              {editing ? (
+                <SubclientesSection clientId={editing.id} />
+              ) : (
+                <p className="border-t border-border pt-4 text-xs text-faint">
+                  Subclientes / empresas do grupo: salve o cliente e abra “Editar” para cadastrá-los.
+                </p>
+              )}
 
               {error && <p className="text-red-700 dark:text-red-400 text-xs">{error}</p>}
             </div>

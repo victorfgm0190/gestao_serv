@@ -1,4 +1,5 @@
 import { requireAuth } from '../lib/auth.js'
+import { cnpjValido, soDigitos } from '../lib/cnpj.js'
 
 // Consulta de CNPJ na BrasilAPI (que espelha a base pública da Receita).
 //
@@ -18,29 +19,14 @@ import { requireAuth } from '../lib/auth.js'
 const URL_BASE = process.env.CNPJ_API_URL || 'https://brasilapi.com.br/api/cnpj/v1'
 const TIMEOUT_MS = 8000
 
-const soDigitos = (v) => String(v ?? '').replace(/\D/g, '')
 const ouNulo = (v) => {
   if (v === null || v === undefined) return null
   const s = String(v).trim()
   return s === '' ? null : s
 }
 
-/** Dígitos verificadores do CNPJ. Evita gastar a cota da API com número inválido. */
-export function cnpjValido(cnpj) {
-  const d = soDigitos(cnpj)
-  if (d.length !== 14 || /^(\d)\1{13}$/.test(d)) return false
-  const calc = (base) => {
-    let peso = base.length - 7
-    let soma = 0
-    for (let i = 0; i < base.length; i++) {
-      soma += Number(base[i]) * peso--
-      if (peso < 2) peso = 9
-    }
-    const r = soma % 11
-    return r < 2 ? 0 : 11 - r
-  }
-  return calc(d.slice(0, 12)) === Number(d[12]) && calc(d.slice(0, 13)) === Number(d[13])
-}
+// Dígito verificador mora em lib/cnpj.js (também usado no browser e nos subclientes).
+export { cnpjValido }
 
 /** Resposta da BrasilAPI → os campos que as telas gravam. */
 export function mapearCNPJ(d) {

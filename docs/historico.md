@@ -2472,3 +2472,36 @@ chamada HTTP com o `CRON_SECRET` como token admin foi bloqueada pela política d
 1.1507.20.00, 1.1507.90.00, 1.1510.00.00 — todos com cIndOp 100301 e cClassTrib 000001
 (1.1501.20.00 e 1.1510.00.00 admitem também 200043/200044). O NBS cadastrado na época,
 1.1503.00.00, só aparece correlacionado ao item **01.01**.
+
+---
+
+## Gestão de Processos — subclientes (2026-12-05)
+
+**Pedido:** um cliente (ex.: grupo com várias empresas/CNPJs) passa a ter subclientes, e o
+check de cada etapa passa a ser por subcliente.
+
+**Verificação antes de criar tabela:** não havia cadastro reaproveitável. `clients.cpf_cnpj`
+é um CNPJ único (o do tomador da NFS-e); `client_companies` é cliente × Lumen/Imperium;
+`contracts.cnpj` é texto livre por contrato (5 contratos preenchidos). Criado `client_units`.
+
+**Modelo:** `client_units` (global, sem exclusão — inativar tira dos seletores, mantém nos
+projetos), `proc_project_units` (quem participa do projeto) e `proc_stage_checks.unit_id`
+(NULL = no cliente). O `UNIQUE(stage_id, client_id)` virou índice único por expressão
+`(stage_id, client_id, COALESCE(unit_id, 0))`; o `ON CONFLICT` cita a expressão igual.
+FKs de `unit_id` com CASCADE: só disparam quando o cliente é apagado.
+
+**Transições** (`set-clients` com `units`, ou `set-units`, numa transação):
+- 0 → N: com `copiar`, as linhas do cliente (concluído, data, observação) são copiadas para
+  cada subcliente; com ou sem cópia, as linhas no nível do cliente são apagadas.
+- N → 0: decisão de implementação (o pedido só dizia "confirmar e voltar"): etapa concluída em
+  TODOS os subclientes volta marcada no cliente, com a data mais recente; o resto é apagado.
+- Subcliente desvinculado: checks dele apagados. Cliente desvinculado: checks e subclientes.
+A tela mostra um passo "Confirmar alterações" com o Sim/Não da cópia por cliente.
+
+**Percentuais** saíram do SQL do `list-projects` e do browser para `lib/proc-progress.js`
+(um dono): cada subcliente conta 1, cliente sem subclientes conta 1; checks órfãos não contam.
+
+**Teste:** `api/processes.js` exporta as ações; elas rodaram contra a produção numa conexão
+`BEGIN … ROLLBACK` (migração 2×, CNPJ inválido/duplicado, cópia, marcar todos, 5/6 no
+list-projects, desvincular, N→0, inativo). Nada ficou no banco. CNPJ: DV movido para
+`lib/cnpj.js` (re-exportado por `api/consultar-cnpj.js`).

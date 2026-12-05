@@ -1,9 +1,15 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { useOutletContext, useParams, useNavigate, Link } from 'react-router-dom'
+import { progressoDoProjeto, colunasDoCliente, chaveCheck } from '../../lib/proc-progress.js'
+import { formatarCnpj } from '../../lib/cnpj.js'
+import SubclienteForm from '../components/SubclienteForm'
 
 // GESTÃO DE PROCESSOS — /processos (lista) e /processos/:id (detalhe + matriz).
 // Projetos atravessam as duas empresas: a tela NÃO filtra pela empresa ativa do switcher.
 // Todo acesso ao banco via /api/processes.
+// Subclientes: cliente com subclientes no projeto tem uma coluna por subcliente (check
+// por subcliente) + uma coluna-resumo calculada, não clicável. Percentuais vêm de
+// lib/proc-progress.js (o mesmo usado pelo list-projects da API).
 
 const API = '/api/processes'
 
@@ -252,30 +258,206 @@ function ProjectModal({ inicial, clienteIdsIniciais, companies, onClose, onSaved
   )
 }
 
-function ClientsModal({ projectId, clienteIdsIniciais, companies, onClose, onSaved }) {
+// Todos os subclientes (client_units), de todos os clientes.
+function useTodasUnidades() {
+  const [units, setUnits] = useState([])
+  const [erro, setErro] = useState('')
+  useEffect(() => {
+    fetch(`${API}?action=list-units`)
+      .then(async (r) => {
+        const d = await r.json().catch(() => ({}))
+        if (!r.ok) throw new Error(d.error || `Erro ${r.status}`)
+        setUnits(d.units || [])
+      })
+      .catch((e) => setErro(e.message))
+  }, [])
+  return [units, setUnits, erro]
+}
+
+const mesmaLista = (a, b) => a.length === b.length && a.every((x) => b.includes(x))
+
+// Gerenciar clientes + subclientes do projeto. Tudo vai num único set-clients
+// (transação). Mudanças com efeito nos checks passam por um passo de revisão:
+//   • 1º subcliente de cliente que já tem marcações → pergunta se copia (Sim/Não);
+//   • remover todos os subclientes → volta ao check no cliente;
+//   • desvincular subcliente / cliente → apaga os checks dele.
+function ClientsModal({ projectId, clientsDoProjeto, checks, companies, onClose, onSaved }) {
   const clients = useTodosClientes()
-  const [clientIds, setClientIds] = useState(clienteIdsIniciais)
+  const [units, setUnits, erroUnits] = useTodasUnidades()
+  const iniciais = useMemo(() => clientsDoProjeto.map((c) => c.id), [clientsDoProjeto])
+  const unidadesIniciais = useMemo(
+    () => Object.fromEntries(clientsDoProjeto.map((c) => [c.id, (c.units || []).map((u) => u.id)])),
+    [clientsDoProjeto],
+  )
+  const [clientIds, setClientIds] = useState(iniciais)
+  const [sel, setSel] = useState(unidadesIniciais) // { client_id: [unit_id] }
+  const [novoPara, setNovoPara] = useState(null) // client_id com o form "+ novo subcliente" aberto
+  const [revisao, setRevisao] = useState(null) // { itens, copiar: { client_id: bool } }
   const [saving, setSaving] = useState(false)
   const [erro, setErro] = useState('')
 
-  async function salvar() {
-    const removidos = clienteIdsIniciais.filter((id) => !clientIds.includes(id))
-    if (removidos.length && !confirm(`${removidos.length} cliente(s) desmarcado(s) perderão os checks deste projeto. Continuar?`)) return
+  const nomeCliente = (id) => clients.find((c) => c.id === id)?.name || clientsDoProjeto.find((c) => c.id === id)?.name || `#${id}`
+  const nomeUnidade = (id) => units.find((u) => u.id === id)?.nome || `#${id}`
+  // Ativos + os inativos que já estão no projeto (para poder desmarcá-los).
+  const unidadesDe = (cid) =>
+    units.filter((u) => u.client_id === cid && (u.ativo || (unidadesIniciais[cid] || []).includes(u.id)))
+  const selecionados = [...clientIds].sort((a, b) => nomeCliente(a).localeCompare(nomeCliente(b), 'pt-BR'))
+
+  function toggleUnit(cid, uid) {
+    setSel((s) => {
+      const atual = s[cid] || []
+      return { ...s, [cid]: atual.includes(uid) ? atual.filter((x) => x !== uid) : [...atual, uid] }
+    })
+  }
+
+  function mudancas() {
+    const units = []
+    const itens = []
+    for (const cid of clientIds) {
+      const ant = unidadesIniciais[cid] || []
+      const nov = sel[cid] || []
+      if (mesmaLista(ant, nov)) continue
+      units.push({ client_id: cid, unit_ids: nov })
+      if (!iniciais.includes(cid)) continue // cliente novo no projeto: não tem marcações
+      if (!ant.length) {
+        const temMarcacao = checks.some((c) => c.client_id === cid && !c.unit_id && (c.concluido || c.observacao))
+        if (temMarcacao) itens.push({ tipo: 'copiar', cid })
+      } else if (!nov.length) {
+        itens.push({ tipo: 'voltar', cid })
+      } else {
+        const rem = ant.filter((x) => !nov.includes(x))
+        if (rem.length) itens.push({ tipo: 'remover-unidades', cid, nomes: rem.map(nomeUnidade) })
+      }
+    }
+    iniciais.filter((id) => !clientIds.includes(id)).forEach((cid) => itens.push({ tipo: 'remover-cliente', cid }))
+    return { units, itens }
+  }
+
+  async function gravar(copiar) {
     setSaving(true)
     setErro('')
     try {
-      onSaved(await chamar('set-clients', { project_id: projectId, client_ids: clientIds }))
+      const { units: u } = mudancas()
+      onSaved(await chamar('set-clients', {
+        project_id: projectId,
+        client_ids: clientIds,
+        units: u.map((x) => ({ ...x, copiar: Boolean(copiar[x.client_id]) })),
+      }))
     } catch (e) {
       setErro(e.message)
-    } finally {
       setSaving(false)
     }
+  }
+
+  function salvar() {
+    const { itens } = mudancas()
+    if (!itens.length) return gravar({})
+    setRevisao({ itens, copiar: Object.fromEntries(itens.filter((i) => i.tipo === 'copiar').map((i) => [i.cid, true])) })
+  }
+
+  if (revisao) {
+    return (
+      <Modal titulo="Confirmar alterações" onClose={() => setRevisao(null)} largura="max-w-2xl">
+        <div className="space-y-3">
+          {revisao.itens.map((it) => (
+            <div key={`${it.tipo}:${it.cid}`} className="border border-border rounded-lg p-3 text-sm text-text-2">
+              <p className="font-medium text-text mb-1">{nomeCliente(it.cid)}</p>
+              {it.tipo === 'copiar' && (
+                <>
+                  <p>As marcações passam a ser por subcliente. Copiar as marcações atuais para os subclientes selecionados?</p>
+                  <div className="flex gap-4 mt-2">
+                    {[[true, 'Sim, copiar'], [false, 'Não, começar em branco']].map(([v, rot]) => (
+                      <label key={rot} className="flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="radio"
+                          checked={revisao.copiar[it.cid] === v}
+                          onChange={() => setRevisao((r) => ({ ...r, copiar: { ...r.copiar, [it.cid]: v } }))}
+                        />
+                        {rot}
+                      </label>
+                    ))}
+                  </div>
+                </>
+              )}
+              {it.tipo === 'voltar' && (
+                <p>Sem subclientes, o check volta a ser no cliente. Etapas concluídas em <b>todos</b> os subclientes ficam marcadas no cliente; as marcações por subcliente são apagadas.</p>
+              )}
+              {it.tipo === 'remover-unidades' && (
+                <p>Os checks de <b>{it.nomes.join(', ')}</b> neste projeto serão apagados.</p>
+              )}
+              {it.tipo === 'remover-cliente' && <p>Sai do projeto e perde os checks (inclusive dos subclientes).</p>}
+            </div>
+          ))}
+          <Erro msg={erro} />
+        </div>
+        <div className="flex gap-3 mt-5">
+          <button onClick={() => setRevisao(null)} disabled={saving} className={`flex-1 ${btnSecondary}`}>Voltar</button>
+          <button onClick={() => gravar(revisao.copiar)} disabled={saving} className={`flex-1 ${btnPrimary}`}>
+            {saving ? 'Salvando...' : 'Confirmar e salvar'}
+          </button>
+        </div>
+      </Modal>
+    )
   }
 
   return (
     <Modal titulo="Gerenciar clientes" onClose={onClose} largura="max-w-3xl">
       <ClientPicker clients={clients} companies={companies} selected={clientIds} onChange={setClientIds} />
-      <div className="mt-3"><Erro msg={erro} /></div>
+
+      {selecionados.length > 0 && (
+        <div className="mt-5">
+          <p className="text-xs text-muted mb-1">Subclientes (opcional)</p>
+          <p className="text-xs text-subtle mb-2">
+            Marque as empresas do grupo que participam do projeto: o check passa a ser por subcliente. Sem nenhum marcado, o check é no cliente.
+          </p>
+          <div className="space-y-2">
+            {selecionados.map((cid) => {
+              const lista = unidadesDe(cid)
+              const marcados = sel[cid] || []
+              return (
+                <div key={cid} className="border border-border rounded-xl p-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-sm font-medium text-text truncate">{nomeCliente(cid)}</span>
+                    <span className="text-xs text-subtle whitespace-nowrap">
+                      {marcados.length ? `${marcados.length} subcliente(s)` : 'check no cliente'}
+                    </span>
+                  </div>
+                  {lista.length > 0 && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 mt-2">
+                      {lista.map((u) => (
+                        <label key={u.id} className="flex items-center gap-2 text-sm text-text-2 cursor-pointer px-1 py-0.5 rounded hover:bg-surface-2 min-w-0">
+                          <input type="checkbox" checked={marcados.includes(u.id)} onChange={() => toggleUnit(cid, u.id)} />
+                          <span className="truncate" title={u.cnpj ? formatarCnpj(u.cnpj) : ''}>{u.nome}</span>
+                          {!u.ativo && <span className="text-[10px] text-subtle">(inativo)</span>}
+                        </label>
+                      ))}
+                    </div>
+                  )}
+                  {novoPara === cid ? (
+                    <div className="mt-2">
+                      <SubclienteForm
+                        clientId={cid}
+                        onSaved={(u) => {
+                          setUnits((l) => [...l, u])
+                          setSel((s) => ({ ...s, [cid]: [...(s[cid] || []), u.id] }))
+                          setNovoPara(null)
+                        }}
+                        onCancel={() => setNovoPara(null)}
+                      />
+                    </div>
+                  ) : (
+                    <button onClick={() => setNovoPara(cid)} className="mt-2 text-xs text-blue-700 dark:text-blue-400 hover:underline">
+                      + novo subcliente
+                    </button>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      )}
+
+      <div className="mt-3"><Erro msg={erro || erroUnits} /></div>
       <div className="flex gap-3 mt-5">
         <button onClick={onClose} className={`flex-1 ${btnSecondary}`}>Cancelar</button>
         <button onClick={salvar} disabled={saving} className={`flex-1 ${btnPrimary}`}>{saving ? 'Salvando...' : 'Salvar clientes'}</button>
@@ -318,7 +500,7 @@ function StageModal({ inicial, onClose, onSave }) {
   )
 }
 
-function ObsModal({ stage, client, check, onClose, onSave }) {
+function ObsModal({ stage, client, unit, check, onClose, onSave }) {
   const [texto, setTexto] = useState(check?.observacao || '')
   const [saving, setSaving] = useState(false)
   const [erro, setErro] = useState('')
@@ -338,6 +520,7 @@ function ObsModal({ stage, client, check, onClose, onSave }) {
     <Modal titulo="Observação" onClose={onClose}>
       <p className="text-sm text-muted mb-3">
         <span className="text-text">{stage.nome}</span> · <span className="text-text">{client.name}</span>
+        {unit && <> · <span className="text-text">{unit.nome}</span></>}
         {check?.concluido && <span className="block text-xs mt-1">Concluído em {fmtDataHora(check.concluido_em)}</span>}
       </p>
       <textarea rows={4} value={texto} onChange={(e) => setTexto(e.target.value)} className={inputCls} autoFocus placeholder="Anotação sobre este cliente nesta etapa" />
@@ -434,7 +617,10 @@ function ProjectList() {
                 <span className="text-sm font-medium text-text w-14 text-right">{fmtPct(p.percentual)}</span>
               </div>
               <div className="flex gap-4 text-xs text-muted">
-                <span>👥 {p.qtd_clientes} cliente(s)</span>
+                <span>
+                  👥 {p.qtd_clientes} cliente(s)
+                  {p.qtd_unidades !== p.qtd_clientes && <span className="text-subtle"> · {p.qtd_unidades} unidade(s)</span>}
+                </span>
                 <span>🧩 {p.qtd_etapas} etapa(s)</span>
                 <span>✔ {p.qtd_concluidos}/{p.total_checks}</span>
               </div>
@@ -458,7 +644,7 @@ function ProjectList() {
 }
 
 // ── Detalhe do projeto ───────────────────────────────────────────────────────────────
-const chave = (stageId, clientId) => `${stageId}:${clientId}`
+const chaveDe = (c) => chaveCheck(c.stage_id, c.client_id, c.unit_id)
 
 function ProjectDetail({ id }) {
   const { companies } = useOutletContext()
@@ -471,7 +657,7 @@ function ProjectDetail({ id }) {
   const [editando, setEditando] = useState(false)
   const [gerClientes, setGerClientes] = useState(false)
   const [stageModal, setStageModal] = useState(null) // {} = nova, stage = editar
-  const [obsModal, setObsModal] = useState(null) // { stage, client }
+  const [obsModal, setObsModal] = useState(null) // { stage, client, unit|null }
   const [ocupado, setOcupado] = useState(false)
 
   const carregar = useCallback(async () => {
@@ -499,9 +685,13 @@ function ProjectDetail({ id }) {
 
   const checksMap = useMemo(() => {
     const m = new Map()
-    ;(data?.checks || []).forEach((c) => m.set(chave(c.stage_id, c.client_id), c))
+    ;(data?.checks || []).forEach((c) => m.set(chaveDe(c), c))
     return m
   }, [data])
+  const prog = useMemo(
+    () => progressoDoProjeto({ clients: data?.clients || [], stages: data?.stages || [], checks: data?.checks || [] }),
+    [data],
+  )
 
   if (loading) return <div className="p-8 text-subtle text-sm">Carregando...</div>
   if (!data) {
@@ -514,40 +704,51 @@ function ProjectDetail({ id }) {
   }
 
   const { project, clients, stages } = data
-  const feito = (sid, cid) => Boolean(checksMap.get(chave(sid, cid))?.concluido)
-  const pctEtapa = (s) => (clients.length ? (clients.filter((c) => feito(s.id, c.id)).length / clients.length) * 100 : 0)
-  const pctCliente = (c) => (stages.length ? (stages.filter((s) => feito(s.id, c.id)).length / stages.length) * 100 : 0)
-  const totalChecks = stages.length * clients.length
-  const concluidos = stages.reduce((acc, s) => acc + clients.filter((c) => feito(s.id, c.id)).length, 0)
-  const pctGeral = totalChecks ? (concluidos / totalChecks) * 100 : 0
+  const ck = (sid, cid, uid) => checksMap.get(chaveCheck(sid, cid, uid))
+  const pctEtapa = (s) => prog.etapa(s.id).pct
+  const totalChecks = prog.total
+  const concluidos = prog.concluidos
+  const pctGeral = prog.pct
+  const todasColunas = clients.flatMap(colunasDoCliente)
 
+  // "Mostrar só pendências": etapa < 100%; coluna (subcliente ou cliente sem
+  // subclientes) < 100%. Cliente com subclientes aparece se sobrar algum subcliente.
   const etapasVisiveis = soPendencias ? stages.filter((s) => pctEtapa(s) < 100) : stages
-  const clientesVisiveis = soPendencias ? clients.filter((c) => pctCliente(c) < 100) : clients
+  const grupos = clients
+    .map((c) => {
+      const units = c.units || []
+      if (!units.length) return soPendencias && prog.cliente(c.id).pct >= 100 ? null : { client: c, units: [] }
+      const vis = soPendencias ? units.filter((u) => prog.coluna(c.id, u.id).pct < 100) : units
+      return vis.length ? { client: c, units: vis } : null
+    })
+    .filter(Boolean)
+  const temSubclientes = grupos.some((g) => g.units.length)
 
   // Troca checks localmente (otimista). Devolve uma função que reverte SÓ as células
   // tocadas — um snapshot inteiro desfaria também outros cliques feitos no meio tempo.
   function aplicarChecks(novos) {
-    const anteriores = novos.map((c) => checksMap.get(chave(c.stage_id, c.client_id)) || {
-      stage_id: c.stage_id, client_id: c.client_id, concluido: false, concluido_em: null, observacao: null,
+    const anteriores = novos.map((c) => checksMap.get(chaveDe(c)) || {
+      stage_id: c.stage_id, client_id: c.client_id, unit_id: c.unit_id ?? null, concluido: false, concluido_em: null, observacao: null,
     })
     setData((d) => {
-      const m = new Map(d.checks.map((c) => [chave(c.stage_id, c.client_id), c]))
-      novos.forEach((c) => m.set(chave(c.stage_id, c.client_id), { ...m.get(chave(c.stage_id, c.client_id)), ...c }))
+      const m = new Map(d.checks.map((c) => [chaveDe(c), c]))
+      novos.forEach((c) => m.set(chaveDe(c), { ...m.get(chaveDe(c)), ...c }))
       return { ...d, checks: [...m.values()] }
     })
     return () => aplicarChecks(anteriores)
   }
 
-  async function toggle(stage, client) {
-    const atual = checksMap.get(chave(stage.id, client.id))
+  async function toggle(stage, client, unit) {
+    const unitId = unit?.id ?? null
+    const atual = ck(stage.id, client.id, unitId)
     const novo = !atual?.concluido
     const reverter = aplicarChecks([{
-      stage_id: stage.id, client_id: client.id, concluido: novo,
+      stage_id: stage.id, client_id: client.id, unit_id: unitId, concluido: novo,
       concluido_em: novo ? new Date().toISOString() : null,
       observacao: atual?.observacao ?? null,
     }])
     try {
-      const r = await chamar('toggle-check', { stage_id: stage.id, client_id: client.id, concluido: novo })
+      const r = await chamar('toggle-check', { stage_id: stage.id, client_id: client.id, unit_id: unitId, concluido: novo })
       aplicarChecks([r.check])
     } catch (e) {
       reverter()
@@ -555,13 +756,14 @@ function ProjectDetail({ id }) {
     }
   }
 
+  // Marca todos os subclientes e os clientes sem subclientes.
   async function marcarTodos(stage) {
     const marcar = pctEtapa(stage) < 100
     const agora = new Date().toISOString()
-    const reverter = aplicarChecks(clients.map((c) => {
-      const atual = checksMap.get(chave(stage.id, c.id))
+    const reverter = aplicarChecks(todasColunas.map((col) => {
+      const atual = ck(stage.id, col.client_id, col.unit_id)
       return {
-        stage_id: stage.id, client_id: c.id, concluido: marcar,
+        stage_id: stage.id, client_id: col.client_id, unit_id: col.unit_id, concluido: marcar,
         concluido_em: marcar ? (atual?.concluido ? atual.concluido_em : agora) : null,
         observacao: atual?.observacao ?? null,
       }
@@ -576,8 +778,8 @@ function ProjectDetail({ id }) {
   }
 
   async function salvarObs(texto) {
-    const { stage, client } = obsModal
-    const r = await chamar('toggle-check', { stage_id: stage.id, client_id: client.id, observacao: texto })
+    const { stage, client, unit } = obsModal
+    const r = await chamar('toggle-check', { stage_id: stage.id, client_id: client.id, unit_id: unit?.id ?? null, observacao: texto })
     aplicarChecks([r.check])
     setObsModal(null)
   }
@@ -640,6 +842,40 @@ function ProjectDetail({ id }) {
 
   const clienteIds = clients.map((c) => c.id)
 
+  // Célula clicável: cliente sem subclientes (unit null) ou um subcliente.
+  function celula(s, c, u, bordaEsq) {
+    const atual = ck(s.id, c.id, u?.id ?? null)
+    const titulo = [
+      u ? `${c.name} · ${u.nome}` : null,
+      atual?.concluido ? `Concluído em ${fmtDataHora(atual.concluido_em)}` : 'Pendente',
+      atual?.observacao ? `Obs.: ${atual.observacao}` : null,
+      'Clique direito: observação',
+    ].filter(Boolean).join('\n')
+    const abrirObs = () => setObsModal({ stage: s, client: c, unit: u })
+    return (
+      <td
+        key={u ? `${c.id}:${u.id}` : c.id}
+        title={titulo}
+        onContextMenu={(e) => { e.preventDefault(); abrirObs() }}
+        className={`border-b border-border px-2 py-2 text-center relative ${bordaEsq ? 'border-l' : ''} ${atual?.concluido ? 'bg-emerald-50 dark:bg-emerald-500/10' : ''}`}
+      >
+        <input
+          type="checkbox"
+          checked={Boolean(atual?.concluido)}
+          onChange={() => toggle(s, c, u)}
+          className="w-4 h-4 cursor-pointer accent-emerald-600"
+        />
+        <button
+          onClick={abrirObs}
+          className={`absolute top-0.5 right-1 text-[11px] ${atual?.observacao ? 'opacity-100' : 'opacity-0 group-hover:opacity-40 hover:!opacity-100'}`}
+          title={atual?.observacao ? `Obs.: ${atual.observacao}` : 'Adicionar observação'}
+        >
+          📝
+        </button>
+      </td>
+    )
+  }
+
   return (
     <div className="p-8">
       <Link to="/processos" className="text-sm text-muted hover:text-text">← Projetos</Link>
@@ -692,19 +928,42 @@ function ProjectDetail({ id }) {
           <table className="text-sm border-separate border-spacing-0">
             <thead>
               <tr>
-                <th className="sticky left-0 z-20 bg-surface-2 border-b border-r border-border px-3 py-2 text-left text-xs font-semibold text-muted uppercase tracking-wider min-w-[260px]">
+                <th rowSpan={temSubclientes ? 2 : 1} className="sticky left-0 z-20 bg-surface-2 border-b border-r border-border px-3 py-2 text-left text-xs font-semibold text-muted uppercase tracking-wider min-w-[260px]">
                   Etapa
                 </th>
-                {clientesVisiveis.map((c) => (
-                  <th key={c.id} className="bg-surface-2 border-b border-border px-2 py-2 text-center font-medium text-text-2 min-w-[110px] max-w-[160px] align-bottom">
+                {grupos.map(({ client: c, units }) => (
+                  <th
+                    key={c.id}
+                    rowSpan={units.length ? 1 : temSubclientes ? 2 : 1}
+                    colSpan={units.length ? units.length + 1 : 1}
+                    className={`bg-surface-2 border-b border-border px-2 py-2 text-center font-medium text-text-2 align-bottom ${units.length ? 'border-l border-r' : 'min-w-[110px] max-w-[160px]'}`}
+                  >
                     <div className="truncate text-xs" title={c.name}>{c.name}</div>
                     <div className="mt-1"><CompanyTags ids={c.company_ids} companies={companies} /></div>
                   </th>
                 ))}
-                <th className="bg-surface-2 border-b border-l border-border px-3 py-2 text-center text-xs font-semibold text-muted uppercase tracking-wider min-w-[130px]">
+                <th rowSpan={temSubclientes ? 2 : 1} className="bg-surface-2 border-b border-l border-border px-3 py-2 text-center text-xs font-semibold text-muted uppercase tracking-wider min-w-[130px]">
                   Etapa %
                 </th>
               </tr>
+              {temSubclientes && (
+                <tr>
+                  {grupos.filter((g) => g.units.length).flatMap(({ client: c, units }) => [
+                    ...units.map((u, i) => (
+                      <th
+                        key={`${c.id}:${u.id}`}
+                        className={`bg-surface-2 border-b border-border px-2 py-1.5 text-center font-normal text-text-2 min-w-[100px] max-w-[150px] ${i === 0 ? 'border-l' : ''}`}
+                        title={[u.nome, u.cnpj ? formatarCnpj(u.cnpj) : null, u.ativo ? null : 'inativo'].filter(Boolean).join('\n')}
+                      >
+                        <div className={`truncate text-[11px] ${u.ativo ? '' : 'italic text-subtle'}`}>{u.nome}</div>
+                      </th>
+                    )),
+                    <th key={`${c.id}:resumo`} className="bg-surface-3 border-b border-r border-border px-2 py-1.5 text-center text-[10px] font-semibold text-muted uppercase tracking-wider min-w-[70px]" title="Calculado: concluído quando todos os subclientes estão marcados">
+                      Cliente
+                    </th>,
+                  ])}
+                </tr>
+              )}
             </thead>
             <tbody>
               {etapasVisiveis.map((s) => {
@@ -730,35 +989,19 @@ function ProjectDetail({ id }) {
                         </div>
                       </div>
                     </td>
-                    {clientesVisiveis.map((c) => {
-                      const ck = checksMap.get(chave(s.id, c.id))
-                      const titulo = [
-                        ck?.concluido ? `Concluído em ${fmtDataHora(ck.concluido_em)}` : 'Pendente',
-                        ck?.observacao ? `Obs.: ${ck.observacao}` : null,
-                        'Clique direito: observação',
-                      ].filter(Boolean).join('\n')
-                      return (
+                    {grupos.flatMap(({ client: c, units }) => {
+                      if (!units.length) return [celula(s, c, null, false)]
+                      const r = prog.clienteNaEtapa(s.id, c.id)
+                      return [
+                        ...units.map((u, i) => celula(s, c, u, i === 0)),
                         <td
-                          key={c.id}
-                          title={titulo}
-                          onContextMenu={(e) => { e.preventDefault(); setObsModal({ stage: s, client: c }) }}
-                          className={`border-b border-border px-2 py-2 text-center relative ${ck?.concluido ? 'bg-emerald-50 dark:bg-emerald-500/10' : ''}`}
+                          key={`${c.id}:resumo`}
+                          title={`Calculado: ${r.concluidos}/${r.total} subcliente(s) concluído(s)`}
+                          className={`border-b border-r border-border px-2 py-2 text-center text-xs font-semibold ${r.pct >= 100 ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' : 'bg-surface-2 text-muted'}`}
                         >
-                          <input
-                            type="checkbox"
-                            checked={Boolean(ck?.concluido)}
-                            onChange={() => toggle(s, c)}
-                            className="w-4 h-4 cursor-pointer accent-emerald-600"
-                          />
-                          <button
-                            onClick={() => setObsModal({ stage: s, client: c })}
-                            className={`absolute top-0.5 right-1 text-[11px] ${ck?.observacao ? 'opacity-100' : 'opacity-0 group-hover:opacity-40 hover:!opacity-100'}`}
-                            title={ck?.observacao ? `Obs.: ${ck.observacao}` : 'Adicionar observação'}
-                          >
-                            📝
-                          </button>
-                        </td>
-                      )
+                          {r.pct >= 100 ? '✓' : fmtPct(r.pct)}
+                        </td>,
+                      ]
                     })}
                     <td className="border-b border-l border-border px-3 py-2 text-center whitespace-nowrap">
                       <div className="flex items-center justify-center gap-2">
@@ -767,7 +1010,7 @@ function ProjectDetail({ id }) {
                           onClick={() => marcarTodos(s)}
                           disabled={!clients.length}
                           className="px-2 py-1 bg-surface-2 hover:bg-surface-3 text-muted hover:text-text rounded text-xs disabled:opacity-40"
-                          title={pct >= 100 ? 'Desmarcar todos os clientes' : 'Marcar todos os clientes'}
+                          title={pct >= 100 ? 'Desmarcar todos os clientes e subclientes' : 'Marcar todos os clientes e subclientes'}
                         >
                           {pct >= 100 ? 'desmarcar' : 'marcar todos'}
                         </button>
@@ -780,13 +1023,29 @@ function ProjectDetail({ id }) {
                 <td className="sticky left-0 z-10 bg-surface-2 border-r border-border px-3 py-2 text-xs font-semibold text-muted uppercase tracking-wider">
                   Cliente %
                 </td>
-                {clientesVisiveis.map((c) => {
-                  const pct = pctCliente(c)
-                  return (
-                    <td key={c.id} className="bg-surface-2 px-2 py-2 text-center">
-                      <span className={`text-xs font-semibold ${pct >= 100 ? 'text-emerald-700 dark:text-emerald-400' : 'text-text'}`}>{fmtPct(pct)}</span>
-                    </td>
-                  )
+                {grupos.flatMap(({ client: c, units }) => {
+                  const pctCls = (pct) => `text-xs font-semibold ${pct >= 100 ? 'text-emerald-700 dark:text-emerald-400' : 'text-text'}`
+                  const pctCli = prog.cliente(c.id).pct
+                  if (!units.length) {
+                    return [
+                      <td key={c.id} className="bg-surface-2 px-2 py-2 text-center">
+                        <span className={pctCls(pctCli)}>{fmtPct(pctCli)}</span>
+                      </td>,
+                    ]
+                  }
+                  return [
+                    ...units.map((u, i) => {
+                      const pct = prog.coluna(c.id, u.id).pct
+                      return (
+                        <td key={`${c.id}:${u.id}`} className={`bg-surface-2 px-2 py-2 text-center border-border ${i === 0 ? 'border-l' : ''}`}>
+                          <span className={pctCls(pct)}>{fmtPct(pct)}</span>
+                        </td>
+                      )
+                    }),
+                    <td key={`${c.id}:resumo`} className="bg-surface-3 border-r border-border px-2 py-2 text-center" title="Cliente (todos os subclientes)">
+                      <span className={pctCls(pctCli)}>{fmtPct(pctCli)}</span>
+                    </td>,
+                  ]
                 })}
                 <td className="bg-surface-2 border-l border-border px-3 py-2 text-center text-xs font-semibold text-text">{fmtPct(pctGeral)}</td>
               </tr>
@@ -814,7 +1073,8 @@ function ProjectDetail({ id }) {
       {gerClientes && (
         <ClientsModal
           projectId={project.id}
-          clienteIdsIniciais={clienteIds}
+          clientsDoProjeto={clients}
+          checks={data.checks}
           companies={companies}
           onClose={() => setGerClientes(false)}
           onSaved={(d) => { setData(d); setGerClientes(false) }}
@@ -825,7 +1085,8 @@ function ProjectDetail({ id }) {
         <ObsModal
           stage={obsModal.stage}
           client={obsModal.client}
-          check={checksMap.get(chave(obsModal.stage.id, obsModal.client.id))}
+          unit={obsModal.unit}
+          check={ck(obsModal.stage.id, obsModal.client.id, obsModal.unit?.id ?? null)}
           onClose={() => setObsModal(null)}
           onSave={salvarObs}
         />

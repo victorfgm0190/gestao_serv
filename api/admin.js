@@ -444,6 +444,46 @@ async function migrateProcessos(sql, req, res) {
   return res.status(200).json({ success: true, projects_legado_linhas: legado[0].linhas, colunas: cols })
 }
 
+// Subclientes (empresas/CNPJs de um grupo) no módulo de processos. Idempotente.
+// client_units é cadastro GLOBAL do cliente (vale para todos os projetos).
+// proc_stage_checks.unit_id NULL = check no nível do cliente (cliente sem subclientes
+// no projeto). O UNIQUE(stage_id, client_id) vira índice único em
+// (stage_id, client_id, COALESCE(unit_id, 0)) — é o alvo do ON CONFLICT em processes.js.
+// CASCADE em unit_id: subcliente só é apagado junto com o cliente (a API só inativa).
+export const MIGRATE_PROCESSOS_SUB = [
+  `CREATE TABLE IF NOT EXISTS client_units (
+    id SERIAL PRIMARY KEY,
+    client_id INT NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+    nome TEXT NOT NULL,
+    cnpj TEXT,
+    ativo BOOLEAN NOT NULL DEFAULT true,
+    created_at TIMESTAMPTZ DEFAULT now()
+  )`,
+  `CREATE INDEX IF NOT EXISTS client_units_client_idx ON client_units (client_id)`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS client_units_client_cnpj_key ON client_units (client_id, cnpj) WHERE cnpj IS NOT NULL`,
+  `CREATE TABLE IF NOT EXISTS proc_project_units (
+    id SERIAL PRIMARY KEY,
+    project_id INT NOT NULL REFERENCES proc_projects(id) ON DELETE CASCADE,
+    unit_id INT NOT NULL REFERENCES client_units(id) ON DELETE CASCADE,
+    UNIQUE (project_id, unit_id)
+  )`,
+  `ALTER TABLE proc_stage_checks ADD COLUMN IF NOT EXISTS unit_id INT REFERENCES client_units(id) ON DELETE CASCADE`,
+  `ALTER TABLE proc_stage_checks DROP CONSTRAINT IF EXISTS proc_stage_checks_stage_id_client_id_key`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS proc_stage_checks_stage_client_unit_key
+     ON proc_stage_checks (stage_id, client_id, (COALESCE(unit_id, 0)))`,
+]
+
+export async function migrateProcessosSub(sql, req, res) {
+  await sql.transaction(MIGRATE_PROCESSOS_SUB.map((q) => sql.query(q)))
+  const cols = await sql`
+    SELECT table_name, column_name, data_type, is_nullable FROM information_schema.columns
+    WHERE table_name IN ('client_units','proc_project_units','proc_stage_checks') ORDER BY table_name, ordinal_position`
+  const idx = await sql`SELECT indexname, indexdef FROM pg_indexes
+    WHERE tablename IN ('client_units','proc_project_units','proc_stage_checks') ORDER BY indexname`
+  const checks = await sql`SELECT COUNT(*)::int AS linhas, COUNT(unit_id)::int AS com_unit FROM proc_stage_checks`
+  return res.status(200).json({ success: true, colunas: cols, indices: idx, proc_stage_checks: checks[0] })
+}
+
 export default async function handler(req, res) {
   if (!requireAdmin(req, res)) return
   const sql = neon(process.env.DATABASE_URL)
@@ -457,7 +497,8 @@ export default async function handler(req, res) {
     if (req.query.action === 'migrate-contract-avulso') return migrateContractAvulso(sql, req, res)
     if (req.query.action === 'migrate-contract-end') return migrateContractEnd(sql, req, res)
     if (req.query.action === 'migrate-processos') return migrateProcessos(sql, req, res)
-    return res.status(400).json({ error: 'action inválida. Use ?action=estornar-periodo, ?action=migrate-billing-type, ?action=migrate-nf-override, ?action=migrate-ibscbs, ?action=migrate-contract-avulso, ?action=migrate-contract-end ou ?action=migrate-processos' })
+    if (req.query.action === 'migrate-processos-sub') return migrateProcessosSub(sql, req, res)
+    return res.status(400).json({ error: 'action inválida. Use ?action=estornar-periodo, ?action=migrate-billing-type, ?action=migrate-nf-override, ?action=migrate-ibscbs, ?action=migrate-contract-avulso, ?action=migrate-contract-end, ?action=migrate-processos ou ?action=migrate-processos-sub' })
   } catch (error) {
     console.error('admin:', error)
     return res.status(500).json({ error: error.message })
