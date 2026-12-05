@@ -484,6 +484,36 @@ export async function migrateProcessosSub(sql, req, res) {
   return res.status(200).json({ success: true, colunas: cols, indices: idx, proc_stage_checks: checks[0] })
 }
 
+// Nome do subcliente único por cliente, sem diferenciar maiúsculas/acentos e ignorando
+// espaços nas pontas. Sem a extensão unaccent (não instalada, e unaccent() não é
+// IMMUTABLE — não serve em índice): função própria, dona única da regra, usada pelo
+// índice e pela pré-checagem de api/processes.js. Idempotente. Se já houver nomes
+// duplicados, NÃO cria o índice e devolve 409 com a lista.
+export const SQL_CHAVE_NOME_UNIDADE = `
+  CREATE OR REPLACE FUNCTION client_unit_nome_chave(t text) RETURNS text
+  LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
+    SELECT lower(translate(btrim(t),
+      'ÁÀÂÃÄÅáàâãäåÉÈÊËéèêëÍÌÎÏíìîïÓÒÔÕÖóòôõöÚÙÛÜúùûüÇçÑñÝýÿ',
+      'AAAAAAaaaaaaEEEEeeeeIIIIiiiiOOOOOoooooUUUUuuuuCcNnYyy'))
+  $$`
+export const SQL_INDICE_NOME_UNIDADE =
+  `CREATE UNIQUE INDEX IF NOT EXISTS client_units_client_nome_key ON client_units (client_id, client_unit_nome_chave(nome))`
+
+export async function migrateClientUnitsNome(sql, req, res) {
+  await sql.query(SQL_CHAVE_NOME_UNIDADE)
+  const dup = await sql`
+    SELECT client_id, client_unit_nome_chave(nome) AS chave,
+           ARRAY_AGG(id ORDER BY id) AS ids, ARRAY_AGG(nome ORDER BY id) AS nomes
+    FROM client_units GROUP BY 1, 2 HAVING COUNT(*) > 1`
+  if (dup.length) {
+    return res.status(409).json({ success: false, error: 'Há subclientes com nome duplicado no mesmo cliente; índice NÃO criado', duplicados: dup })
+  }
+  await sql.query(SQL_INDICE_NOME_UNIDADE)
+  const idx = await sql`SELECT indexdef FROM pg_indexes WHERE indexname = 'client_units_client_nome_key'`
+  const n = await sql`SELECT COUNT(*)::int AS n FROM client_units`
+  return res.status(200).json({ success: true, indice: idx[0]?.indexdef, client_units: n[0].n })
+}
+
 export default async function handler(req, res) {
   if (!requireAdmin(req, res)) return
   const sql = neon(process.env.DATABASE_URL)
@@ -498,7 +528,8 @@ export default async function handler(req, res) {
     if (req.query.action === 'migrate-contract-end') return migrateContractEnd(sql, req, res)
     if (req.query.action === 'migrate-processos') return migrateProcessos(sql, req, res)
     if (req.query.action === 'migrate-processos-sub') return migrateProcessosSub(sql, req, res)
-    return res.status(400).json({ error: 'action inválida. Use ?action=estornar-periodo, ?action=migrate-billing-type, ?action=migrate-nf-override, ?action=migrate-ibscbs, ?action=migrate-contract-avulso, ?action=migrate-contract-end, ?action=migrate-processos ou ?action=migrate-processos-sub' })
+    if (req.query.action === 'migrate-client-units-nome') return migrateClientUnitsNome(sql, req, res)
+    return res.status(400).json({ error: 'action inválida. Use ?action=estornar-periodo, ?action=migrate-billing-type, ?action=migrate-nf-override, ?action=migrate-ibscbs, ?action=migrate-contract-avulso, ?action=migrate-contract-end, ?action=migrate-processos, ?action=migrate-processos-sub ou ?action=migrate-client-units-nome' })
   } catch (error) {
     console.error('admin:', error)
     return res.status(500).json({ error: error.message })

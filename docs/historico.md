@@ -2505,3 +2505,17 @@ A tela mostra um passo "Confirmar alterações" com o Sim/Não da cópia por cli
 `BEGIN … ROLLBACK` (migração 2×, CNPJ inválido/duplicado, cópia, marcar todos, 5/6 no
 list-projects, desvincular, N→0, inativo). Nada ficou no banco. CNPJ: DV movido para
 `lib/cnpj.js` (re-exportado por `api/consultar-cnpj.js`).
+
+### Subclientes — complemento (2026-12-05)
+
+- **Coluna-resumo e rodapé:** contagem "2/3" com três estados (`estadoDe()` em
+  `lib/proc-progress.js`): pendente cinza, parcial amarelo, concluído verde ✓. Tooltip lista o
+  que falta (subclientes na etapa; etapas por coluna; no resumo do rodapé, subclientes que não
+  concluíram todas as etapas — estado e % seguem os checks).
+- **Nome único por cliente:** produção tinha 0 subclientes (sem duplicados). `unaccent` estava
+  disponível mas não instalada, e não é IMMUTABLE — criada `client_unit_nome_chave(text)`
+  (`lower(translate(btrim()))`), dona única da regra, usada pelo índice e pela pré-checagem da
+  API. Inativos contam. A migração recusa (409, com a lista) se houver duplicado.
+- **Sem nome automático:** a consulta BrasilAPI no formulário só oferece fantasia/razão social
+  como botão "Usar como nome"; o campo nunca é preenchido sozinho.
+- Regra N→0 mantida (decisão do Victor).

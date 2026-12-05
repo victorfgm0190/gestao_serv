@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { useOutletContext, useParams, useNavigate, Link } from 'react-router-dom'
-import { progressoDoProjeto, colunasDoCliente, chaveCheck } from '../../lib/proc-progress.js'
+import { progressoDoProjeto, colunasDoCliente, chaveCheck, estadoDe } from '../../lib/proc-progress.js'
 import { formatarCnpj } from '../../lib/cnpj.js'
 import SubclienteForm from '../components/SubclienteForm'
 
@@ -80,6 +80,29 @@ function CompanyTags({ ids, companies }) {
         )
       })}
     </span>
+  )
+}
+
+// Resumo calculado (não clicável): pendente (cinza) · parcial (amarelo) · concluído (verde ✓).
+const ESTADO_CLS = {
+  pendente: 'bg-surface-2 text-muted',
+  parcial: 'bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400',
+  concluido: 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
+}
+const ESTADO_ROTULO = { pendente: 'Pendente', parcial: 'Parcial', concluido: 'Concluído' }
+// f = { concluidos, total, pct } (lib/proc-progress.js). `contagem` = o "2/3" exibido
+// (por padrão o próprio f); `faltam` = nomes listados no tooltip.
+function ResumoCell({ f, contagem = f, faltam = [], unidade, comPct = false, className = '' }) {
+  const estado = estadoDe(f)
+  const titulo = [
+    `${ESTADO_ROTULO[estado]}: ${contagem.concluidos}/${contagem.total} ${unidade}`,
+    faltam.length ? `Faltam: ${faltam.join(', ')}` : null,
+  ].filter(Boolean).join('\n')
+  return (
+    <td title={titulo} className={`px-2 py-2 text-center text-xs font-semibold whitespace-nowrap ${ESTADO_CLS[estado]} ${className}`}>
+      {estado === 'concluido' && '✓ '}{contagem.concluidos}/{contagem.total}
+      {comPct && <div className="text-[10px] font-normal opacity-80">{fmtPct(f.pct)}</div>}
+    </td>
   )
 }
 
@@ -991,16 +1014,16 @@ function ProjectDetail({ id }) {
                     </td>
                     {grupos.flatMap(({ client: c, units }) => {
                       if (!units.length) return [celula(s, c, null, false)]
-                      const r = prog.clienteNaEtapa(s.id, c.id)
+                      // Conta TODOS os subclientes do cliente, mesmo os ocultos pelo filtro.
                       return [
                         ...units.map((u, i) => celula(s, c, u, i === 0)),
-                        <td
+                        <ResumoCell
                           key={`${c.id}:resumo`}
-                          title={`Calculado: ${r.concluidos}/${r.total} subcliente(s) concluído(s)`}
-                          className={`border-b border-r border-border px-2 py-2 text-center text-xs font-semibold ${r.pct >= 100 ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' : 'bg-surface-2 text-muted'}`}
-                        >
-                          {r.pct >= 100 ? '✓' : fmtPct(r.pct)}
-                        </td>,
+                          f={prog.clienteNaEtapa(s.id, c.id)}
+                          unidade="subcliente(s) nesta etapa"
+                          faltam={c.units.filter((u) => !prog.feito(s.id, c.id, u.id)).map((u) => u.nome)}
+                          className="border-b border-r border-border"
+                        />,
                       ]
                     })}
                     <td className="border-b border-l border-border px-3 py-2 text-center whitespace-nowrap">
@@ -1024,27 +1047,36 @@ function ProjectDetail({ id }) {
                   Cliente %
                 </td>
                 {grupos.flatMap(({ client: c, units }) => {
-                  const pctCls = (pct) => `text-xs font-semibold ${pct >= 100 ? 'text-emerald-700 dark:text-emerald-400' : 'text-text'}`
-                  const pctCli = prog.cliente(c.id).pct
+                  // Colunas simples: etapas concluídas; tooltip = etapas que faltam.
+                  const etapasFaltando = (uid) => stages.filter((s) => !prog.feito(s.id, c.id, uid)).map((s) => s.nome)
                   if (!units.length) {
                     return [
-                      <td key={c.id} className="bg-surface-2 px-2 py-2 text-center">
-                        <span className={pctCls(pctCli)}>{fmtPct(pctCli)}</span>
-                      </td>,
+                      <ResumoCell key={c.id} f={prog.cliente(c.id)} unidade="etapa(s)" faltam={etapasFaltando(null)} comPct />,
                     ]
                   }
+                  // Resumo do cliente: subclientes concluídos em todas as etapas; o estado
+                  // e o % seguem os checks (parcial assim que houver qualquer marcação).
+                  const completos = c.units.filter((u) => prog.coluna(c.id, u.id).pct >= 100)
                   return [
-                    ...units.map((u, i) => {
-                      const pct = prog.coluna(c.id, u.id).pct
-                      return (
-                        <td key={`${c.id}:${u.id}`} className={`bg-surface-2 px-2 py-2 text-center border-border ${i === 0 ? 'border-l' : ''}`}>
-                          <span className={pctCls(pct)}>{fmtPct(pct)}</span>
-                        </td>
-                      )
-                    }),
-                    <td key={`${c.id}:resumo`} className="bg-surface-3 border-r border-border px-2 py-2 text-center" title="Cliente (todos os subclientes)">
-                      <span className={pctCls(pctCli)}>{fmtPct(pctCli)}</span>
-                    </td>,
+                    ...units.map((u, i) => (
+                      <ResumoCell
+                        key={`${c.id}:${u.id}`}
+                        f={prog.coluna(c.id, u.id)}
+                        unidade="etapa(s)"
+                        faltam={etapasFaltando(u.id)}
+                        comPct
+                        className={`border-border ${i === 0 ? 'border-l' : ''}`}
+                      />
+                    )),
+                    <ResumoCell
+                      key={`${c.id}:resumo`}
+                      f={prog.cliente(c.id)}
+                      contagem={{ concluidos: completos.length, total: c.units.length }}
+                      unidade="subcliente(s) concluído(s) em todas as etapas"
+                      faltam={c.units.filter((u) => !completos.includes(u)).map((u) => u.nome)}
+                      comPct
+                      className="border-r border-border"
+                    />,
                   ]
                 })}
                 <td className="bg-surface-2 border-l border-border px-3 py-2 text-center text-xs font-semibold text-text">{fmtPct(pctGeral)}</td>

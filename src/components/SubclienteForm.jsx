@@ -25,17 +25,21 @@ export default function SubclienteForm({ clientId, inicial, onSaved, onCancel, c
   const [cnpj, setCnpj] = useState(inicial?.cnpj ? formatarCnpj(inicial.cnpj) : '')
   const [saving, setSaving] = useState(false)
   const [erro, setErro] = useState('')
+  const [sugestoes, setSugestoes] = useState([])
   const { consultar, loading: consultando, erro: erroCnpj, aviso, limpar } = useCNPJConsulta()
 
   const dig = soDigitos(cnpj)
   const cnpjRuim = dig.length > 0 && (dig.length !== 14 || !cnpjValido(dig))
 
+  // Nome é sempre digitado/escolhido: a consulta só OFERECE fantasia/razão social
+  // como sugestão clicável — nunca preenche sozinha.
   async function buscar() {
     limpar()
+    setSugestoes([])
     const dados = await consultar(cnpj)
     if (!dados) return
     setCnpj(formatarCnpj(dados.cnpj))
-    if (!nome.trim()) setNome(dados.nome_fantasia || dados.razao_social || '')
+    setSugestoes([...new Set([dados.nome_fantasia, dados.razao_social].filter(Boolean))])
   }
 
   async function salvar() {
@@ -79,6 +83,16 @@ export default function SubclienteForm({ clientId, inicial, onSaved, onCancel, c
         onKeyDown={(e) => e.key === 'Enter' && salvar()}
         className={inputCls}
       />
+      {sugestoes.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted">
+          <span>Usar como nome:</span>
+          {sugestoes.map((s) => (
+            <button key={s} type="button" onClick={() => setNome(s)} className="px-2 py-0.5 rounded border border-border hover:bg-surface-3 text-text-2">
+              {s}
+            </button>
+          ))}
+        </div>
+      )}
       {cnpjRuim && <p className="text-red-700 dark:text-red-400 text-xs">CNPJ inválido.</p>}
       {erroCnpj && <p className="text-red-700 dark:text-red-400 text-xs">❌ {erroCnpj}</p>}
       {aviso && <p className="text-amber-700 dark:text-amber-400 text-xs">⚠️ {aviso}</p>}

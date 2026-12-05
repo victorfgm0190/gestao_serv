@@ -486,6 +486,25 @@ async function listUnits(sql, q) {
 }
 
 const cnpjDuplicado = (e) => /client_units_client_cnpj_key/.test(e.message)
+const nomeDuplicado = (e) => /client_units_client_nome_key/.test(e.message)
+const MSG_NOME_DUP = 'Já existe um subcliente com este nome neste cliente'
+function conflitoUnidade(e) {
+  if (cnpjDuplicado(e)) fail(409, 'Este CNPJ já está cadastrado como subcliente deste cliente')
+  if (nomeDuplicado(e)) fail(409, MSG_NOME_DUP)
+  throw e
+}
+
+// Nome único por cliente (maiúsculas/acentos/espaços nas pontas não contam). A regra
+// mora na função SQL client_unit_nome_chave (migrate-client-units-nome), a mesma do
+// índice único — a pré-checagem só dá a mensagem certa antes do INSERT/UPDATE; o
+// índice segura a corrida.
+async function nomeLivre(sql, clientId, nome, exceto = 0) {
+  const r = await sql`
+    SELECT 1 FROM client_units
+    WHERE client_id = ${clientId} AND id <> ${exceto}
+      AND client_unit_nome_chave(nome) = client_unit_nome_chave(${nome})`
+  if (r.length) fail(409, MSG_NOME_DUP)
+}
 
 async function createUnit(sql, b) {
   const clientId = reqId(b.client_id, 'client_id')
@@ -493,14 +512,14 @@ async function createUnit(sql, b) {
   const cnpj = cnpjOuNull(b.cnpj)
   const c = await sql`SELECT id FROM clients WHERE id = ${clientId}`
   if (!c.length) fail(404, 'Cliente não encontrado')
+  await nomeLivre(sql, clientId, nome)
   try {
     const r = await sql`
       INSERT INTO client_units (client_id, nome, cnpj) VALUES (${clientId}, ${nome}, ${cnpj})
       RETURNING id, client_id, nome, cnpj, ativo, created_at`
     return { status: 201, body: { unit: r[0] } }
   } catch (e) {
-    if (cnpjDuplicado(e)) fail(409, 'Este CNPJ já está cadastrado como subcliente deste cliente')
-    throw e
+    conflitoUnidade(e)
   }
 }
 
@@ -508,7 +527,7 @@ async function createUnit(sql, b) {
 // projeto novo; continua nos projetos em que já está). Não há exclusão.
 async function updateUnit(sql, b) {
   const id = reqId(b.id, 'id')
-  const atual = await sql`SELECT id FROM client_units WHERE id = ${id}`
+  const atual = await sql`SELECT id, client_id FROM client_units WHERE id = ${id}`
   if (!atual.length) fail(404, 'Subcliente não encontrado')
   const temNome = b.nome !== undefined
   const temCnpj = b.cnpj !== undefined
@@ -516,6 +535,7 @@ async function updateUnit(sql, b) {
   if (temAtivo && typeof b.ativo !== 'boolean') fail(400, 'ativo deve ser true ou false')
   const nome = temNome ? nomeObrigatorio(b.nome) : null
   const cnpj = temCnpj ? cnpjOuNull(b.cnpj) : null
+  if (temNome) await nomeLivre(sql, atual[0].client_id, nome, id)
   try {
     const r = await sql`
       UPDATE client_units SET
@@ -526,8 +546,7 @@ async function updateUnit(sql, b) {
       RETURNING id, client_id, nome, cnpj, ativo, created_at`
     return { body: { unit: r[0] } }
   } catch (e) {
-    if (cnpjDuplicado(e)) fail(409, 'Este CNPJ já está cadastrado como subcliente deste cliente')
-    throw e
+    conflitoUnidade(e)
   }
 }
 
@@ -574,6 +593,9 @@ export default async function handler(req, res) {
     // Tabelas/colunas ainda não criadas: orienta em vez de devolver o erro cru do Postgres.
     if (/relation "(client_units|proc_project_units)"|column (ck\.|u\.|pu\.)?"?unit_id"?|ON CONFLICT specification/.test(error.message)) {
       return res.status(503).json({ error: 'Subclientes não migrados. Rode POST /api/admin?action=migrate-processos-sub.' })
+    }
+    if (/function client_unit_nome_chave/.test(error.message)) {
+      return res.status(503).json({ error: 'Regra de nome de subcliente não migrada. Rode POST /api/admin?action=migrate-client-units-nome.' })
     }
     if (/relation "proc_/.test(error.message)) {
       return res.status(503).json({ error: 'Módulo de processos não migrado. Rode POST /api/admin?action=migrate-processos.' })
