@@ -7,6 +7,7 @@ import { NFSeADNClient } from '../lib/nfse-adn-client.js'
 import { registrarEvento, EVENTOS } from '../lib/nfse-events.js'
 import {
   abrirOperacao, fecharOperacao, OPERACOES, ehErroDeRelogio, devolverNumeroDPS, MSG_ERRO_RELOGIO,
+  numeroDPS,
 } from '../lib/nfse-operations.js'
 import { resolverIBSCBS, auditoriaIBSCBS } from '../lib/nfse-ibscbs.js'
 import { CAMPOS_EMITENTE, CAMPOS_TOMADOR, faltantes } from '../lib/nfse-setup-check.js'
@@ -170,13 +171,11 @@ export default async function handler(req, res) {
       })
     }
 
-    const [{ proximo }] = await sql`
-      UPDATE nfse_emitter_settings
-      SET ultimo_dps = CASE WHEN ${orig.ambiente === 1} THEN ultimo_dps + 1 ELSE ultimo_dps END,
-          ultimo_dps_homolog = CASE WHEN ${orig.ambiente === 1} THEN ultimo_dps_homolog ELSE ultimo_dps_homolog + 1 END
-      WHERE company_id = ${orig.company_id}
-      RETURNING CASE WHEN ${orig.ambiente === 1} THEN ultimo_dps ELSE ultimo_dps_homolog END AS proximo`
-
+    // Contador do ambiente da ORIGINAL. ⚠️ A prévia só LÊ (número provisório); o
+    // UPDATE ... RETURNING atômico roda apenas na transmissão (`numeroDPS`).
+    const { numero: proximo, provisorio } = await numeroDPS(sql, {
+      company_id: orig.company_id, producao: orig.ambiente === 1, transmitir,
+    })
 
     const dados = {
       ambiente: orig.ambiente ?? 2,
@@ -248,8 +247,10 @@ export default async function handler(req, res) {
           valor: valor, valor_original: valorOriginal,
           competencia, motivo: String(motivo).trim(), codigo_motivo: String(codigo_motivo),
           dps_number: proximo,
+          numero_provisorio: provisorio,
           ...auditoriaIBSCBS(rtc),
         },
+        numero_provisorio: provisorio,
         xml_assinado: xmlAssinado,
       })
     }

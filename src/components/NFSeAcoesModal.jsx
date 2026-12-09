@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import XmlPrevia from './XmlPrevia'
+import { numeroDPSRotulo } from '../lib/nfse-dps'
 
 // Ações sobre uma NFS-e já autorizada: substituir ou cancelar.
 //
@@ -188,6 +189,7 @@ export default function NFSeAcoesModal({ emission, onClose, onCancelar, onSucces
               <p><strong>Valor:</strong> {brl(previa.resumo?.valor)} <span className="text-subtle">(inalterado)</span></p>
               <p><strong>Competência:</strong> {previa.resumo?.competencia}</p>
               <p><strong>Motivo:</strong> {previa.resumo?.codigo_motivo} — {previa.resumo?.motivo}</p>
+              <p><strong>DPS nº</strong> {numeroDPSRotulo(previa.resumo)}</p>
               <p><strong>Ambiente:</strong>{' '}
                 <span className={previa.ambiente === 'producao' ? 'text-red-700 dark:text-red-300 font-semibold' : 'text-amber-700 dark:text-amber-300'}>
                   {previa.ambiente}
@@ -200,7 +202,7 @@ export default function NFSeAcoesModal({ emission, onClose, onCancelar, onSucces
               nome={`substituta_DPS_${previa.resumo?.dps_number || emission?.id}`}
               titulo="Ver a DPS substituta assinada"
               contexto={[
-                `DPS substituta nº ${previa.resumo?.dps_number}`,
+                `DPS substituta nº ${numeroDPSRotulo(previa.resumo)}`,
                 `Substitui a nota nº ${previa.resumo?.substitui?.nfse_number}`,
                 `Valor: ${previa.resumo?.valor} · Competência: ${previa.resumo?.competencia}`,
                 `Motivo: ${previa.resumo?.codigo_motivo} — ${previa.resumo?.motivo}`,

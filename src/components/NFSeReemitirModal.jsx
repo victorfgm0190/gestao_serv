@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import XmlPrevia from './XmlPrevia'
 import { AvisoDeclaracao } from './NFSeSincronizarModal'
+import { numeroDPSRotulo } from '../lib/nfse-dps'
 
 // Re-emitir a nota da MESMA fatura, depois de a anterior ter sido cancelada.
 //
@@ -256,7 +257,7 @@ export default function NFSeReemitirModal({ emission, onClose, onSuccess }) {
               <p><strong>Valor:</strong> {brl(previa.resumo?.valor_servico)}</p>
               <p><strong>Alíquota ISS:</strong> {previa.resumo?.aliquota_iss}%</p>
               <p><strong>Competência:</strong> {previa.resumo?.competencia}</p>
-              <p><strong>DPS nº:</strong> {previa.resumo?.dps_number}</p>
+              <p><strong>DPS nº</strong> {numeroDPSRotulo(previa.resumo)}</p>
               <p><strong>Ambiente:</strong>{' '}
                 <span className={previa.ambiente === 'producao' ? 'text-red-700 dark:text-red-300 font-semibold' : 'text-amber-700 dark:text-amber-300'}>
                   {previa.ambiente}
@@ -269,7 +270,7 @@ export default function NFSeReemitirModal({ emission, onClose, onSuccess }) {
               nome={`DPS_${previa.resumo?.dps_number || emission?.invoiceId}`}
               titulo="Ver a DPS assinada"
               contexto={[
-                `DPS nº ${previa.resumo?.dps_number} — re-emissão da fatura ${emission?.invoiceId}`,
+                `DPS nº ${numeroDPSRotulo(previa.resumo)} — re-emissão da fatura ${emission?.invoiceId}`,
                 `Substitui a NFS-e cancelada nº ${emission?.nfseNumber}`,
                 `Cliente: ${previa.resumo?.cliente}`,
                 `Valor: ${previa.resumo?.valor_servico} · ISS ${previa.resumo?.aliquota_iss}%`,

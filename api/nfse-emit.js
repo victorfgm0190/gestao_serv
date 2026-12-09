@@ -7,6 +7,7 @@ import { NFSeADNClient } from '../lib/nfse-adn-client.js'
 import { registrarEvento, EVENTOS } from '../lib/nfse-events.js'
 import {
   abrirOperacao, fecharOperacao, OPERACOES, ehErroDeRelogio, devolverNumeroDPS, MSG_ERRO_RELOGIO,
+  numeroDPS,
 } from '../lib/nfse-operations.js'
 import { CAMPOS_EMITENTE, CAMPOS_TOMADOR, faltantes } from '../lib/nfse-setup-check.js'
 import { resolverIBSCBS, auditoriaIBSCBS } from '../lib/nfse-ibscbs.js'
@@ -145,7 +146,8 @@ export default async function handler(req, res) {
     // ⚠️ dhEmi e dCompet saem do MESMO instante (`instanteEmissaoDPS`, agora menos
     // a margem anti-E0008). Perto da meia-noite os dois caem no mesmo dia, e o
     // dCompet nunca fica depois do dhEmi (E0015). A DPS é montada e assinada de novo
-    // a cada chamada — o "Confirmar e transmitir" não reaproveita o XML da prévia.
+    // a cada chamada — o "Confirmar e transmitir" não reaproveita o XML da prévia
+    // (nem o número dela, que é provisório).
     //
     // ⚠️ String de calendário, nunca Date. Passar `${new Date('2026-06-01')}` ao
     // driver grava **2026-05-31**: meia-noite UTC, cast para `date` no fuso local.
@@ -177,18 +179,12 @@ export default async function handler(req, res) {
 
     // Contador MONOTÔNICO e POR AMBIENTE. O número da DPS é consumido no
     // fisco: apagar a linha aqui não o devolve, e recontar do zero bate em
-    // E0014 ("série + número + município + CNPJ já existe"). O
-    // UPDATE ... RETURNING é atômico, então duas emissões simultâneas nunca
-    // recebem o mesmo número.
-    const [{ proximo }] = ehProducao
-      ? await sql`
-          UPDATE nfse_emitter_settings SET ultimo_dps = ultimo_dps + 1
-          WHERE company_id = ${inv.company_id}
-          RETURNING ultimo_dps AS proximo`
-      : await sql`
-          UPDATE nfse_emitter_settings SET ultimo_dps_homolog = ultimo_dps_homolog + 1
-          WHERE company_id = ${inv.company_id}
-          RETURNING ultimo_dps_homolog AS proximo`
+    // E0014 ("série + número + município + CNPJ já existe").
+    // ⚠️ A prévia só LÊ (número provisório); o UPDATE ... RETURNING atômico
+    // roda apenas na transmissão (`numeroDPS`, lib/nfse-operations.js).
+    const { numero: proximo, provisorio } = await numeroDPS(sql, {
+      company_id: inv.company_id, producao: ehProducao, transmitir,
+    })
 
     const dados = {
       ambiente: ehProducao ? 1 : 2,
@@ -266,8 +262,10 @@ export default async function handler(req, res) {
           cliente: inv.client_razao || inv.client_name,
           valor_servico: valorServico, aliquota_iss: Number(aliquota),
           competencia: String(competencia).slice(0, 10), dps_number: proximo,
+          numero_provisorio: provisorio,
           ...auditoriaIBSCBS(rtc),
         },
+        numero_provisorio: provisorio,
         xml_assinado: xmlAssinado,
       })
     }

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import XmlPrevia from './XmlPrevia'
+import { numeroDPSRotulo } from '../lib/nfse-dps'
 
 // Emissão de NFS-e a partir de uma fatura.
 //
@@ -130,6 +131,7 @@ export default function NFSeEmitirModal({ invoice, onClose, onSuccess }) {
               <p><strong>Valor do serviço:</strong> {brl(previa.resumo?.valor_servico)}</p>
               <p><strong>Alíquota ISS:</strong> {previa.resumo?.aliquota_iss}%</p>
               <p><strong>Competência:</strong> {previa.resumo?.competencia}</p>
+              <p><strong>DPS nº</strong> {numeroDPSRotulo(previa.resumo)}</p>
               <p><strong>Ambiente:</strong>{' '}
                 <span className={previa.ambiente === 'producao' ? 'text-red-700 dark:text-red-300 font-semibold' : 'text-amber-700 dark:text-amber-300'}>
                   {previa.ambiente === 'producao' ? 'PRODUÇÃO (nota real)' : 'homologação (sem valor fiscal)'}
@@ -141,7 +143,7 @@ export default function NFSeEmitirModal({ invoice, onClose, onSuccess }) {
               nome={`DPS_${previa.resumo?.dps_number || previa.resumo?.invoice_id}`}
               titulo="Ver a DPS assinada"
               contexto={[
-                `DPS nº ${previa.resumo?.dps_number} — fatura ${previa.resumo?.invoice_number || previa.resumo?.invoice_id}`,
+                `DPS nº ${numeroDPSRotulo(previa.resumo)} — fatura ${previa.resumo?.invoice_number || previa.resumo?.invoice_id}`,
                 `Cliente: ${previa.resumo?.cliente}`,
                 `Valor: ${previa.resumo?.valor_servico} · ISS ${previa.resumo?.aliquota_iss}%`,
                 `Competência: ${previa.resumo?.competencia} · Ambiente: ${previa.ambiente}`,
