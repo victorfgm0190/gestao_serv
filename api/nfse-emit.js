@@ -1,11 +1,13 @@
 import { neon } from '@neondatabase/serverless'
 import { requireAuth } from '../lib/auth.js'
 import nfseCertManager from '../lib/nfse-cert-manager.js'
-import { montarDPS, dataISO } from '../lib/nfse-xml-builder.js'
+import { montarDPS, dataISO, instanteEmissaoDPS } from '../lib/nfse-xml-builder.js'
 import { NFSeSigner } from '../lib/nfse-signer.js'
 import { NFSeADNClient } from '../lib/nfse-adn-client.js'
 import { registrarEvento, EVENTOS } from '../lib/nfse-events.js'
-import { abrirOperacao, fecharOperacao, OPERACOES } from '../lib/nfse-operations.js'
+import {
+  abrirOperacao, fecharOperacao, OPERACOES, ehErroDeRelogio, devolverNumeroDPS, MSG_ERRO_RELOGIO,
+} from '../lib/nfse-operations.js'
 import { CAMPOS_EMITENTE, CAMPOS_TOMADOR, faltantes } from '../lib/nfse-setup-check.js'
 import { resolverIBSCBS, auditoriaIBSCBS } from '../lib/nfse-ibscbs.js'
 
@@ -140,10 +142,16 @@ export default async function handler(req, res) {
     // Paulo. Das 21h à meia-noite BRT, o UTC já virou o dia — o dCompet sairia
     // AMANHÃ e o SEFIN recusa competência futura (E0015). Todo dia, por três horas.
     //
+    // ⚠️ dhEmi e dCompet saem do MESMO instante (`instanteEmissaoDPS`, agora menos
+    // a margem anti-E0008). Perto da meia-noite os dois caem no mesmo dia, e o
+    // dCompet nunca fica depois do dhEmi (E0015). A DPS é montada e assinada de novo
+    // a cada chamada — o "Confirmar e transmitir" não reaproveita o XML da prévia.
+    //
     // ⚠️ String de calendário, nunca Date. Passar `${new Date('2026-06-01')}` ao
     // driver grava **2026-05-31**: meia-noite UTC, cast para `date` no fuso local.
     // Medido contra o banco.
-    const competencia = dataISO(new Date())
+    const instanteEmissao = instanteEmissaoDPS()
+    const competencia = dataISO(instanteEmissao)
     const aliquota = aliquota_iss ?? inv.aliquota_iss ?? emit.aliquota_iss ?? 0
 
     // ⚠️ O ambiente precisa ser resolvido ANTES de numerar: o contador é por
@@ -197,7 +205,8 @@ export default async function handler(req, res) {
       // dhEmi = a data da fatura, TODA fatura criada antes do dia da transmissão
       // seria recusada — e é o caso normal (criar hoje, transmitir depois).
       // Reproduzido contra o SEFIN em homologação antes desta linha existir.
-      dataEmissao: new Date(),
+      // Recuado pela margem anti-E0008 (ver `instanteEmissaoDPS`).
+      dataEmissao: instanteEmissao,
       emitente: {
         cnpj: emit.cnpj,
         inscricaoMunicipal: emit.inscricao_municipal,
@@ -344,6 +353,24 @@ export default async function handler(req, res) {
     }
 
     if (!r.ok) {
+      // E0008: o relógio do servidor estava à frente do SEFIN. A DPS foi recusada
+      // sem gerar NFS-e, então o número volta ao contador (se ninguém pegou o
+      // seguinte). A linha 'erro' acima fica como registro da tentativa.
+      if (ehErroDeRelogio(r.resposta)) {
+        const devolvido = await devolverNumeroDPS(sql, {
+          company_id: inv.company_id, producao: ehProducao, numero: proximo,
+        })
+        return res.status(502).json({
+          success: false,
+          error: MSG_ERRO_RELOGIO,
+          detalhe: r.erro,
+          codigo: 'E0008',
+          dps_number: proximo,
+          numero_devolvido: devolvido,
+          emissao_id: linha.id,
+          http_status: r.status,
+        })
+      }
       return res.status(502).json({
         success: false,
         error: `O SEFIN recusou a emissão: ${r.erro}`,

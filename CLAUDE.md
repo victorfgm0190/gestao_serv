@@ -236,8 +236,9 @@ no estorno/desmarcar. Recusa do restante = segunda linha. Uso do crédito (`paga
 cliente, sem consumo parcial.
 
 ### NFS-e — regras fiscais (→ hist. §4 "dCompet" e "Tomador")
-- **`dCompet` = dia da transmissão**, via **`dataISO(new Date())`** (fuso São Paulo). **Nunca** `toISOString().slice(0,10)` — das 21h à meia-noite sairia o dia seguinte.
-- **`dhEmi` = `new Date()`** (instante da emissão). Usar `emission_date` gera **E0015** ("competência posterior a dhEmi").
+- **`dhEmi` e `dCompet` saem do MESMO instante**: `instanteEmissaoDPS()` (`lib/nfse-xml-builder.js`) = agora − `DPS_DHEMI_MARGEM_SEG` (120 s, env `NFSE_DHEMI_MARGEM_SEG`). A margem evita **E0008** (relógio da Vercel à frente do SEFIN; DPS 70, 09/12/2026). `dCompet = dataISO(instante)` (fuso São Paulo); **nunca** `toISOString().slice(0,10)`. Usar `emission_date` no dhEmi gera **E0015**. Teste: `lib/nfse-dhemi.test.js`.
+- E0008 na emissão/substituição → mensagem "Diferença de relógio com a SEFIN…" e o número volta ao contador por compare-and-set (`devolverNumeroDPS`, `lib/nfse-operations.js`).
+- A DPS é montada e assinada a cada chamada; o "Confirmar e transmitir" não reaproveita o XML da prévia. ⚠️ A prévia **incrementa** `ultimo_dps` (queima um número por emissão), pendente de decisão.
 - `invoices.competencia` é gravada **só após sucesso** da transmissão e **não é lida** na emissão. Histórico por nota em `nfse_emissions.competencia`; status do documento em `nfse_emissions.status` — **não** tocar `invoices.status`.
 - **Substituição mantém a competência, tomador e valor da ORIGINAL**: Simples ME/EPP (`opSimpNac` 2/3, Lumen) → SEFIN recusa com **E0063** se mudar (`SIMPLES_TRAVADO`).
 - `emission_date` continua sendo a competência fiscal (apuração), independente do `dCompet`.

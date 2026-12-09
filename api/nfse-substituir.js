@@ -1,11 +1,13 @@
 import { neon } from '@neondatabase/serverless'
 import { requireAuth } from '../lib/auth.js'
 import nfseCertManager from '../lib/nfse-cert-manager.js'
-import { montarDPS, MOTIVO_MIN, dataISO } from '../lib/nfse-xml-builder.js'
+import { montarDPS, MOTIVO_MIN, dataISO, instanteEmissaoDPS } from '../lib/nfse-xml-builder.js'
 import { NFSeSigner } from '../lib/nfse-signer.js'
 import { NFSeADNClient } from '../lib/nfse-adn-client.js'
 import { registrarEvento, EVENTOS } from '../lib/nfse-events.js'
-import { abrirOperacao, fecharOperacao, OPERACOES } from '../lib/nfse-operations.js'
+import {
+  abrirOperacao, fecharOperacao, OPERACOES, ehErroDeRelogio, devolverNumeroDPS, MSG_ERRO_RELOGIO,
+} from '../lib/nfse-operations.js'
 import { resolverIBSCBS, auditoriaIBSCBS } from '../lib/nfse-ibscbs.js'
 import { CAMPOS_EMITENTE, CAMPOS_TOMADOR, faltantes } from '../lib/nfse-setup-check.js'
 
@@ -183,7 +185,8 @@ export default async function handler(req, res) {
       indDest: rtc.indDest,
       serie: emit.serie || '00001',
       nDPS: proximo,
-      dataEmissao: new Date(),
+      // Recuado pela margem anti-E0008. O dCompet continua o da ORIGINAL (E0063).
+      dataEmissao: instanteEmissaoDPS(),
       substituicao: {
         chaveAcesso: orig.chave_acesso,
         codigoMotivo: String(codigo_motivo),
@@ -285,6 +288,21 @@ export default async function handler(req, res) {
         RETURNING id`
       await fecharOperacao(sql, opId, r, { nfse_emission_id: falha.id })
       await registrarEvento(sql, falha.id, EVENTOS.ERRO, { acao: 'substituicao', erro: r.erro })
+      if (ehErroDeRelogio(r.resposta)) {
+        const devolvido = await devolverNumeroDPS(sql, {
+          company_id: orig.company_id, producao: orig.ambiente === 1, numero: proximo,
+        })
+        return res.status(502).json({
+          success: false,
+          error: MSG_ERRO_RELOGIO,
+          detalhe: r.erro,
+          codigo: 'E0008',
+          dps_number: proximo,
+          numero_devolvido: devolvido,
+          emissao_id: falha.id,
+          http_status: r.status,
+        })
+      }
       return res.status(502).json({
         success: false,
         error: `O SEFIN recusou a substituição: ${r.erro}`,
