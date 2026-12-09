@@ -605,10 +605,12 @@ export default async function handler(req, res) {
   if (req.method === 'GET') {
     const { company_id, client_id, year } = req.query
     // contract_billing_type → origem do card (Agenda hora/diária × Contrato);
+    // contract_require_nf → fallback do card Com/Sem nota quando a fatura não congelou require_nf;
     // nfse_status → selo "aguardando NF". Mesma escolha de nota de api/time-entries.js:
     // vigente → cancelada mais recente → erro mais recente; `substituida` nunca.
     const invoices = await sql`
       SELECT i.*, c.name as client_name, ct.name as contract_name, ct.billing_type AS contract_billing_type,
+             ct.require_nf AS contract_require_nf,
              nf.status AS nfse_status
       FROM invoices i
       LEFT JOIN clients c ON c.id = i.client_id

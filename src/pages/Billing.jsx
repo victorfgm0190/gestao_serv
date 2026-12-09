@@ -581,6 +581,13 @@ export default function Billing() {
     : pending
   const totais = totaisDoPeriodo(filteredPending, filteredInvoices)
   const ROTULO_CARD = { agenda_hora: 'Agenda por hora', agenda_diaria: 'Agenda diária', contrato: 'Contratos (mensal + avulso)' }
+  const CARD_BORDA = { com_nf: 'border-blue-300 dark:border-blue-500/40', sem_nf: 'border-amber-300 dark:border-amber-500/40' }
+  const CARD_ROTULO = { com_nf: 'text-blue-700 dark:text-blue-400', sem_nf: 'text-amber-700 dark:text-amber-400' }
+  const CARD_TITULO = {
+    liquido: 'Valor NF − imposto, das três origens (faturado + a faturar).',
+    com_nf: 'Itens que exigem NF (contrato com require_nf ligado; na agenda, o contrato da OS). Faturado + a faturar.',
+    sem_nf: 'Itens que não exigem NF (contrato com require_nf = false; na agenda, o contrato da OS). Faturado + a faturar.',
+  }
   const ORIGEM_CHIP = {
     agenda_hora: 'bg-purple-100 dark:bg-purple-500/20 text-purple-700 dark:text-purple-300',
     agenda_diaria: 'bg-fuchsia-100 dark:bg-fuchsia-500/20 text-fuchsia-700 dark:text-fuchsia-300',
@@ -664,11 +671,12 @@ export default function Billing() {
         </div>
       )}
 
-      {/* Totais do recorte (empresa, mês/ano, cliente): faturado + a faturar, em Valor NF. */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
-        {[...ORDEM_ORIGENS.map(o => [o, ROTULO_CARD[o]]), ['liquido', 'Líquido de impostos']].map(([k, label]) => (
-          <div key={k} className="bg-surface shadow-sm dark:shadow-none border border-border rounded-xl p-4" title={k === 'liquido' ? 'Valor NF − imposto, das três origens (faturado + a faturar).' : 'Valor NF do período: faturado + a faturar.'}>
-            <p className="text-muted text-xs font-medium uppercase tracking-wider">{label}</p>
+      {/* Totais do recorte (empresa, mês/ano, cliente): faturado + a faturar, em Valor NF.
+          Com/Sem nota repartem os mesmos itens das três origens (lib/billing-pending.js). */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-6">
+        {[...ORDEM_ORIGENS.map(o => [o, ROTULO_CARD[o]]), ['liquido', 'Líquido de impostos'], ['com_nf', 'Faturamento com nota'], ['sem_nf', 'Faturamento sem nota']].map(([k, label]) => (
+          <div key={k} className={`bg-surface shadow-sm dark:shadow-none border rounded-xl p-4 ${CARD_BORDA[k] || 'border-border'}`} title={CARD_TITULO[k] || 'Valor NF do período: faturado + a faturar.'}>
+            <p className={`text-xs font-medium uppercase tracking-wider ${CARD_ROTULO[k] || 'text-muted'}`}>{label}</p>
             <p className="text-text text-xl font-bold mt-1">{fmt(totais[k].total)}</p>
             <div className="flex items-baseline justify-between gap-2 mt-1 text-xs flex-wrap">
               <span className={totais[k].a_faturar > 0 ? 'text-sky-700 dark:text-sky-400' : 'text-subtle'}>a faturar: {fmt(totais[k].a_faturar)}</span>
