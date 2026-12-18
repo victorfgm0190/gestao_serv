@@ -264,7 +264,7 @@ export default function TimeEntries() {
   // traz só os ativos). Editando uma OS de contrato encerrado, o dela entra com
   // "(encerrado)" — sem ele o select ficaria vazio e o vínculo se perderia ao salvar.
   const opcoesContrato = (() => {
-    const lista = clientContracts.filter(contratoSelecionavel)
+    const lista = clientContracts.filter(c => contratoSelecionavel(c))
     const atual = form.contract_id && !lista.some(c => String(c.id) === String(form.contract_id))
       ? contracts.find(c => String(c.id) === String(form.contract_id))
       : null

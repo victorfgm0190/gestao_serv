@@ -2519,3 +2519,29 @@ list-projects, desvincular, N→0, inativo). Nada ficou no banco. CNPJ: DV movid
 - **Sem nome automático:** a consulta BrasilAPI no formulário só oferece fantasia/razão social
   como botão "Usar como nome"; o campo nunca é preenchido sozinho.
 - Regra N→0 mantida (decisão do Victor).
+
+
+## Contrato mensal propaga para meses futuros + vigência no Salvar (2026-12-18)
+
+**Sintoma:** ROMANELLI REFORMA (#19, mensal R$ 4.500) e SteelDek (#1) apareciam em Dez/2026
+(faturados) e sumiam em Jan/2027, inclusive do filtro de clientes. Pensava-se que dependia do
+"+ Mês" (`contract_months`).
+
+**Diagnóstico (dados de 18/12/2026):** `contract_months` tem 0 linhas e nunca participou. O A
+faturar já era virtual (`pendenciasDoPeriodo` → `competenciasDoContrato`), mas filtrava
+`M ≤ mês corrente`: em Dez/2026, Jan/2027 era "futuro" e não gerava pendência. O filtro de
+clientes do Faturamento é derivado de faturas + pendências do mês, então o cliente sumia junto.
+Os dois contratos estavam ativos, sem fim, com fatura em Dez/2026.
+
+**Correção:** `competenciasDoContrato` sem teto quando `hoje` não é passado; o A faturar não passa.
+Mensal/contract aparece em todo M com início ≤ M ≤ fim. Avulso segue limitado ao mês corrente.
+
+**"Editar não salva":** a reprodução (PATCH do mesmo body da tela, em transação desfeita) não deu
+erro: `tax_percentage ''` já virava NULL. O que "não salvava" era o **Último mês cobrado**: ficava
+na seção Encerrar, o Salvar não o enviava e o PATCH não o lia. Ele só era gravado pelo botão
+Encerrar (que também desativa). Agora o campo "Vigência — último mês cobrado" fica no formulário e é
+gravado pelo Salvar (contrato continua ativo; 409 se antes da última fatura). O Encerrar usa o
+mesmo mês. `contratoEncerrado` = fim + `is_active=false`; `contratoSelecionavel` aceita
+vigência futura. O contrato #19 tem `has_tax=true` com `tax_percentage` NULL (veio da regra #25,
+igual): o card mostrava "Imposto: %". Agora o Salvar recusa imposto marcado sem %, e o card mostra
+"% não informado". Com o imposto desmarcado, `tax_percentage` vazio grava 0.

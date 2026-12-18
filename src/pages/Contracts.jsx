@@ -19,6 +19,9 @@ const EMPTY_FORM = {
   invoice_client_id: '',
   deslocamento_tipo: 'nao_cobrado', deslocamento_valor_hora: '', displacement_hours: '', financial_rule_id: '',
   projeto_split_mode: 'direct_split', projeto_victor_pct: '', projeto_victor_fixed: '', projeto_expenses: '',
+  // Vigência: último mês cobrado, gravado pelo SALVAR (o contrato continua ativo).
+  // Vazio = sem fim: o mensal propaga para todos os meses seguintes no A faturar.
+  end_month: '', end_year: '',
 }
 
 const SPLIT_MODE_LABEL = {
@@ -58,8 +61,8 @@ export default function Contracts() {
   const [scheduleYear, setScheduleYear] = useState(new Date().getFullYear())
   // Anos que já tinham calendário ao abrir: salvar os reenvia mesmo se esvaziados.
   const [scheduleYearsOrig, setScheduleYearsOrig] = useState([])
-  // Encerramento: último mês cobrado + motivo, no rodapé do modal de edição.
-  const [fimForm, setFimForm] = useState({ month: 1, year: new Date().getFullYear(), reason: '' })
+  // Encerramento: só o motivo — o mês é a vigência do form (form.end_month/end_year).
+  const [fimForm, setFimForm] = useState({ reason: '' })
   const [encerrando, setEncerrando] = useState(false)
   const [mostrarEncerrados, setMostrarEncerrados] = useState(false)
   const [monthForm, setMonthForm] = useState({
@@ -195,7 +198,10 @@ export default function Contracts() {
   }
 
   async function saveContract() {
-    if (!form.client_id || !form.name || !form.financial_rule_id) return
+    if (!form.client_id || !form.name || !form.financial_rule_id) {
+      setErroContrato('Preencha cliente, nome e regra financeira.')
+      return
+    }
     // "Não" sem cliente escolhido gravaria NULL — a tela diria "outro tomador" e a
     // nota sairia para o cliente base, em silêncio.
     if (tomadorOutro && !form.invoice_client_id) {
@@ -210,7 +216,26 @@ export default function Contracts() {
       return
     }
     // Por projeto: o valor vem da soma das parcelas, então exige ao menos uma.
-    if (isProjeto ? installments.length === 0 : !(modoAgenda || isAvulso || form.contract_value)) return
+    if (isProjeto ? installments.length === 0 : !(modoAgenda || isAvulso || form.contract_value)) {
+      setErroContrato(isProjeto ? 'Adicione ao menos uma parcela.' : 'Informe o valor do contrato.')
+      return
+    }
+    // Imposto marcado sem % gravaria NULL e o card mostraria "Imposto: %". Na Agenda
+    // os campos vêm da regra (somente leitura) e não passam por aqui.
+    if (!modoAgenda && form.has_tax && String(form.tax_percentage ?? '').trim() === '') {
+      setErroContrato('"Tem imposto sobre a nota?" está marcado: informe o % imposto, ou desmarque.')
+      return
+    }
+    // Vigência: mês e ano juntos, e nunca antes da última fatura (o backend também valida).
+    const temMes = String(form.end_month ?? '') !== '', temAno = String(form.end_year ?? '') !== ''
+    if (temMes !== temAno) {
+      setErroContrato('Vigência: informe mês e ano do último mês cobrado, ou escolha "Sem fim".')
+      return
+    }
+    if (editContract && temMes) {
+      const conflito = conflitoDoFim({ y: Number(form.end_year), m: Number(form.end_month) }, editContract.ultima_fatura)
+      if (conflito) { setErroContrato(conflito.erro); return }
+    }
     if (savingContract) return
     setSavingContract(true)
     setErroContrato('')
@@ -224,6 +249,8 @@ export default function Contracts() {
       // Sem is_active na edição: o PATCH preserva a coluna. Antes ia `true` fixo, o que
       // reativaria em silêncio um contrato encerrado. Encerrar/reativar têm ação própria.
       const body = editContract ? { id: editContract.id, ...payload } : { ...payload, company_id: activeCompany.id }
+      // Encerrado: o fim é do encerramento (Reativar limpa); o Salvar não mexe nele.
+      if (editContract && contratoEncerrado(editContract)) { delete body.end_month; delete body.end_year }
       const res = await fetch('/api/contracts', { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       const data = await res.json().catch(() => ({}))
       // ⚠️ Status primeiro. Antes, na edição, `editContract.id` sempre existia e um
@@ -263,7 +290,8 @@ export default function Contracts() {
 
   async function saveMonth() {
     if (!monthForm.contract_id) return
-    await fetch('/api/contract-months', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...monthForm, company_id: activeCompany.id }) })
+    const r = await fetch('/api/contract-months', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...monthForm, company_id: activeCompany.id }) })
+    if (!r.ok) { const d = await r.json().catch(() => ({})); alert(`Não foi possível lançar o mês: ${d.error || `HTTP ${r.status}`}`); return }
     setShowMonthModal(false)
     setMonthForm({ contract_id: '', client_id: '', month: new Date().getMonth() + 1, year: new Date().getFullYear(), invoice_value: '', notes: '' })
     fetchAll()
@@ -271,13 +299,15 @@ export default function Contracts() {
 
   async function deleteContract(id) {
     if (!confirm('Excluir contrato?')) return
-    await fetch('/api/contracts', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) })
+    const r = await fetch('/api/contracts', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) })
+    if (!r.ok) { const d = await r.json().catch(() => ({})); alert(`Não foi possível excluir o contrato: ${d.error || `HTTP ${r.status}`}`) }
     fetchAll()
   }
 
   async function deleteMonth(id) {
     if (!confirm('Excluir este lançamento?')) return
-    await fetch('/api/contract-months', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) })
+    const r = await fetch('/api/contract-months', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) })
+    if (!r.ok) { const d = await r.json().catch(() => ({})); alert(`Não foi possível excluir o lançamento: ${d.error || `HTTP ${r.status}`}`) }
     fetchAll()
   }
 
@@ -287,7 +317,7 @@ export default function Contracts() {
     const base = parseFloat(c.contract_value) || 0
     const pct = parseFloat(c.tax_client_percent) || 0
     const nf = base > 0 && pct > 0 && pct < 100 ? (base / (1 - pct / 100)).toFixed(2) : ''
-    setForm({ client_id: c.client_id, name: c.name, cnpj: c.cnpj || '', billing_type: c.billing_type || 'mensal', contract_value: c.contract_value, victor_fixed: c.victor_fixed, remainder_victor_pct: c.remainder_victor_pct, remainder_fabricio_pct: c.remainder_fabricio_pct, require_nf: c.require_nf !== false, has_tax: c.has_tax, tax_percentage: c.tax_percentage || '', tax_client_percent: c.tax_client_percent || '', tax_client_nf: nf, notes: c.notes || '', deslocamento_tipo: c.deslocamento_tipo || 'nao_cobrado', deslocamento_valor_hora: c.deslocamento_valor_hora || '', displacement_hours: c.displacement_hours || '', financial_rule_id: c.financial_rule_id ? String(c.financial_rule_id) : '', invoice_client_id: c.invoice_client_id ? String(c.invoice_client_id) : '', projeto_split_mode: c.projeto_split_mode || 'direct_split', projeto_victor_pct: c.projeto_victor_pct || '', projeto_victor_fixed: c.projeto_victor_fixed || '', projeto_expenses: c.projeto_expenses || '' })
+    setForm({ client_id: c.client_id, name: c.name, cnpj: c.cnpj || '', billing_type: c.billing_type || 'mensal', contract_value: c.contract_value, victor_fixed: c.victor_fixed, remainder_victor_pct: c.remainder_victor_pct, remainder_fabricio_pct: c.remainder_fabricio_pct, require_nf: c.require_nf !== false, has_tax: c.has_tax, tax_percentage: c.tax_percentage || '', tax_client_percent: c.tax_client_percent || '', tax_client_nf: nf, notes: c.notes || '', deslocamento_tipo: c.deslocamento_tipo || 'nao_cobrado', deslocamento_valor_hora: c.deslocamento_valor_hora || '', displacement_hours: c.displacement_hours || '', financial_rule_id: c.financial_rule_id ? String(c.financial_rule_id) : '', invoice_client_id: c.invoice_client_id ? String(c.invoice_client_id) : '', projeto_split_mode: c.projeto_split_mode || 'direct_split', projeto_victor_pct: c.projeto_victor_pct || '', projeto_victor_fixed: c.projeto_victor_fixed || '', projeto_expenses: c.projeto_expenses || '', end_month: c.end_month ? String(c.end_month) : '', end_year: c.end_year ? String(c.end_year) : '' })
     loadRulesForClient(c.client_id)
     setDeletedInstallments([])
     if ((c.billing_type || 'mensal') === 'por_projeto') loadInstallments(c.id)
@@ -296,9 +326,7 @@ export default function Contracts() {
     setSchedule(sch)
     setScheduleYearsOrig([...new Set(sch.map(x => x.year))])
     setScheduleYear(new Date().getFullYear())
-    const hoje = new Date()
-    const padrao = fimPadrao(c.ultima_fatura, { y: hoje.getFullYear(), m: hoje.getMonth() + 1 })
-    setFimForm({ month: padrao.m, year: padrao.y, reason: '' })
+    setFimForm({ reason: '' })
     setErroContrato('')
     setShowModal(true)
   }
@@ -306,7 +334,11 @@ export default function Contracts() {
   async function encerrarContrato() {
     const c = editContract
     if (!c || encerrando) return
-    const fim = { y: Number(fimForm.year), m: Number(fimForm.month) }
+    // Mês do encerramento = a vigência do form; vazia, o padrão (última fatura ou mês anterior).
+    const hoje = new Date()
+    const fim = form.end_month && form.end_year
+      ? { y: Number(form.end_year), m: Number(form.end_month) }
+      : fimPadrao(c.ultima_fatura, { y: hoje.getFullYear(), m: hoje.getMonth() + 1 })
     const conflito = conflitoDoFim(fim, c.ultima_fatura)
     if (conflito) { setErroContrato(conflito.erro); return }
     const remover = c.billing_type === 'avulso' ? mesesAvulsoAposFim(c.schedule, fim) : []
@@ -451,7 +483,10 @@ export default function Contracts() {
                     ? <span>Divisão: <span className="text-amber-700 dark:text-amber-400">{SPLIT_MODE_LABEL[c.projeto_split_mode] || SPLIT_MODE_LABEL.direct_split}</span></span>
                     : <span>Victor fixo: <span className="text-blue-700 dark:text-blue-400">{fmt(c.victor_fixed)}</span></span>}
                   <span>Restante: <span className="text-green-700 dark:text-green-400">{c.remainder_victor_pct}% V / {c.remainder_fabricio_pct}% F</span></span>
-                  {c.has_tax && <span>Imposto: <span className="text-red-700 dark:text-red-400">{c.tax_percentage}%</span></span>}
+                  {c.has_tax && (c.tax_percentage != null && c.tax_percentage !== ''
+                    ? <span>Imposto: <span className="text-red-700 dark:text-red-400">{c.tax_percentage}%</span></span>
+                    : <span className="text-amber-700 dark:text-amber-400">Imposto: % não informado</span>)}
+                  {fimDoContrato(c) && <span>Vigência até: <span className="text-text">{rotuloMes(fimDoContrato(c).y, fimDoContrato(c).m)}</span></span>}
                   {c.require_nf === false && <span className="px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-300 dark:border-amber-500/30">Sem NF — fora da apuração</span>}
                   {c.invoice_client_name && <span className="px-1.5 py-0.5 rounded bg-yellow-100 dark:bg-yellow-500/15 text-yellow-700 dark:text-yellow-300 border border-yellow-300 dark:border-yellow-500/30">NF para: {c.invoice_client_name}</span>}
                   <span>Deslocamento: <span className="text-text-3">{DESLOC_LABEL[c.deslocamento_tipo] || DESLOC_LABEL.nao_cobrado}{(c.deslocamento_tipo === 'hora' || c.deslocamento_tipo === 'hora_despesas') && parseFloat(c.deslocamento_valor_hora) > 0 ? ` (${fmt(c.deslocamento_valor_hora)}/h)` : ''}</span></span>
@@ -889,6 +924,19 @@ export default function Contracts() {
                 )
               })()}
               </>}
+              {!(editContract && contratoEncerrado(editContract)) && (
+                <div className="flex flex-col gap-1">
+                  <label className="text-xs text-muted font-medium">Vigência — último mês cobrado</label>
+                  <div className="flex gap-2">
+                    <select value={form.end_month} onChange={e => { const v = e.target.value; setForm(f => ({ ...f, end_month: v, end_year: v ? (f.end_year || String(new Date().getFullYear())) : '' })) }} className="bg-surface-2 border border-border-strong rounded-lg px-2 py-1.5 text-text text-sm focus:outline-none focus:border-blue-500">
+                      <option value="">Sem fim</option>
+                      {months.map((m, i) => <option key={i} value={String(i + 1)}>{m}</option>)}
+                    </select>
+                    {form.end_month && <input type="number" value={form.end_year} onChange={e => setForm(f => ({ ...f, end_year: e.target.value }))} className="w-24 bg-surface-2 border border-border-strong rounded-lg px-2 py-1.5 text-text text-sm focus:outline-none focus:border-blue-500"/>}
+                  </div>
+                  <p className="text-subtle text-[11px]">Gravado pelo <b>Salvar</b>; o contrato continua ativo. O mensal aparece em "A faturar" em todo mês até aqui (Sem fim = todos os meses seguintes).{editContract?.ultima_fatura ? ` Não pode ser antes da última fatura (${rotuloMes(Math.floor(editContract.ultima_fatura / 100), editContract.ultima_fatura % 100)}).` : ''}</p>
+                </div>
+              )}
               <div className="flex flex-col gap-1">
                 <label className="text-xs text-muted font-medium">Observações</label>
                 <textarea placeholder="Observações" value={form.notes} onChange={e=>setForm(f=>({...f,notes:e.target.value}))} rows={2} className="w-full bg-surface-2 border border-border-strong rounded-lg px-3 py-2 text-text text-sm placeholder-subtle focus:outline-none focus:border-blue-500 resize-none"/>
@@ -897,17 +945,8 @@ export default function Contracts() {
             {editContract && !contratoEncerrado(editContract) && (
               <div className="mt-5 border-t border-border pt-4 space-y-2">
                 <p className="text-muted text-xs font-medium uppercase tracking-wider">Encerrar contrato</p>
-                <p className="text-subtle text-[11px]">Nada é apagado: faturas e OS ficam. Depois do último mês cobrado o contrato deixa de gerar pendência e sai dos lançamentos novos.</p>
+                <p className="text-subtle text-[11px]">Encerrar DESATIVA o contrato agora, usando como último mês cobrado a vigência acima{form.end_month && form.end_year ? ` (${rotuloMes(Number(form.end_year), Number(form.end_month))})` : ' (sem vigência: a última fatura, ou o mês anterior)'}. Nada é apagado: faturas e OS ficam. Para só limitar a vigência e continuar ativo, use o campo acima e clique em Salvar.</p>
                 <div className="flex items-end gap-2">
-                  <div className="flex flex-col gap-1">
-                    <label className="text-xs text-muted font-medium">Último mês cobrado</label>
-                    <div className="flex gap-2">
-                      <select value={fimForm.month} onChange={e => setFimForm(f => ({ ...f, month: parseInt(e.target.value) }))} className="bg-surface-2 border border-border-strong rounded-lg px-2 py-1.5 text-text text-sm focus:outline-none focus:border-blue-500">
-                        {months.map((m, i) => <option key={i} value={i + 1}>{m}</option>)}
-                      </select>
-                      <input type="number" value={fimForm.year} onChange={e => setFimForm(f => ({ ...f, year: parseInt(e.target.value) || f.year }))} className="w-20 bg-surface-2 border border-border-strong rounded-lg px-2 py-1.5 text-text text-sm focus:outline-none focus:border-blue-500"/>
-                    </div>
-                  </div>
                   <input placeholder="Motivo (opcional)" value={fimForm.reason} onChange={e => setFimForm(f => ({ ...f, reason: e.target.value }))} className="flex-1 min-w-0 bg-surface-2 border border-border-strong rounded-lg px-3 py-1.5 text-text text-sm placeholder-subtle focus:outline-none focus:border-blue-500"/>
                   <button type="button" onClick={encerrarContrato} disabled={encerrando} className="px-3 py-1.5 bg-red-600 hover:bg-red-500 disabled:opacity-50 text-white rounded-lg text-sm font-medium shrink-0">{encerrando ? 'Encerrando...' : 'Encerrar'}</button>
                 </div>

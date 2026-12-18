@@ -11,7 +11,7 @@ import { requireAuth } from '../lib/auth.js'
 // regra financeira, recebível e apuração.
 import { camposDoContrato, patchDoContrato, tomadorId } from '../lib/contract-fields.js'
 import { normalizarMeses, conflitoComFaturados } from '../lib/contract-avulso.js'
-import { fimDoBody, conflitoDoFim, chaveMes } from '../lib/contract-end.js'
+import { fimDoBody, conflitoDoFim, chaveMes, vigenciaDoBody } from '../lib/contract-end.js'
 
 const MIGRAR_FIM = 'Encerramento de contrato ainda não migrado: rode POST /api/admin?action=migrate-contract-end.'
 
@@ -168,12 +168,19 @@ export default async function handler(req, res) {
   if (req.method === 'POST') {
     const { company_id, client_id, invoice_client_id, name, billing_type, notes, deslocamento_tipo, cnpj, projeto_split_mode } = req.body
     const n = camposDoContrato(req.body)
+    const vig = vigenciaDoBody(req.body)
+    if (vig.erro) return res.status(400).json({ error: vig.erro })
     try {
       const result = await sql`
         INSERT INTO contracts (company_id, client_id, name, billing_type, contract_value, victor_fixed, remainder_victor_pct, remainder_fabricio_pct, has_tax, tax_percentage, tax_client_percent, notes, deslocamento_tipo, deslocamento_valor_hora, displacement_hours, cnpj, financial_rule_id, projeto_split_mode, projeto_victor_pct, projeto_victor_fixed, projeto_expenses, require_nf, invoice_client_id)
         VALUES (${company_id}, ${client_id}, ${name}, ${billing_type || 'contract'}, ${n.contract_value}, ${n.victor_fixed}, ${n.remainder_victor_pct}, ${n.remainder_fabricio_pct}, ${n.has_tax}, ${n.tax_percentage}, ${n.tax_client_percent}, ${notes || null}, ${deslocamento_tipo || 'nao_cobrado'}, ${n.deslocamento_valor_hora}, ${n.displacement_hours}, ${cnpj || null}, ${n.financial_rule_id}, ${projeto_split_mode || 'direct_split'}, ${n.projeto_victor_pct}, ${n.projeto_victor_fixed}, ${n.projeto_expenses}, ${n.require_nf}, NULLIF(${tomadorId(invoice_client_id)}::int, ${client_id}::int))
         RETURNING *
       `
+      // Vigência (último mês cobrado) num segundo UPDATE: tolera a coluna não migrada.
+      if (vig.fim) {
+        const r2 = await sql`UPDATE contracts SET end_year = ${vig.fim.y}, end_month = ${vig.fim.m} WHERE id = ${result[0].id} RETURNING *`
+        return res.status(201).json({ contract: r2[0] })
+      }
       return res.status(201).json({ contract: result[0] })
     } catch (error) {
       return res.status(500).json({ error: error.message })
@@ -195,7 +202,17 @@ export default async function handler(req, res) {
     // preserva a coluna; enviado vazio limpa (lib/contract-fields.js). Escrito por
     // extenso: o driver do Neon não compõe fragmentos de SQL.
     const { tem: t, v } = patchDoContrato(fields)
+    // Vigência: o Salvar da edição grava o último mês cobrado SEM desativar (encerrar
+    // é ?action=encerrar). Ausente preserva; vazio = sem fim. Nunca antes da última
+    // fatura do contrato (mesma regra do encerrar → 409).
+    const vig = vigenciaDoBody(fields)
+    if (vig.erro) return res.status(400).json({ error: vig.erro })
     try {
+      if (vig.tem && vig.fim) {
+        const u = await sql`SELECT MAX(year * 100 + month) AS ultima FROM invoices WHERE contract_id = ${id}`
+        const conflito = conflitoDoFim(vig.fim, u[0]?.ultima)
+        if (conflito) return res.status(409).json({ error: conflito.erro, month: conflito.ultima.m, year: conflito.ultima.y })
+      }
       const result = await sql`
         UPDATE contracts SET
           name                    = CASE WHEN ${t.name}::boolean                    THEN ${v.name}::text                       ELSE name END,
@@ -222,13 +239,16 @@ export default async function handler(req, res) {
           invoice_client_id       = CASE WHEN ${t.invoice_client_id}::boolean       THEN NULLIF(${v.invoice_client_id}::int, client_id) ELSE invoice_client_id END,
           -- require_nf ausente ou null preserva: outra tela não religa a NF em silêncio.
           require_nf              = CASE WHEN ${t.require_nf}::boolean              THEN ${v.require_nf}::boolean              ELSE require_nf END,
-          notes                   = CASE WHEN ${t.notes}::boolean                   THEN ${v.notes}::text                      ELSE notes END
+          notes                   = CASE WHEN ${t.notes}::boolean                   THEN ${v.notes}::text                      ELSE notes END,
+          end_year                = CASE WHEN ${vig.tem}::boolean                   THEN ${vig.fim?.y ?? null}::int            ELSE end_year END,
+          end_month               = CASE WHEN ${vig.tem}::boolean                   THEN ${vig.fim?.m ?? null}::int            ELSE end_month END
         WHERE id = ${id}
         RETURNING *
       `
       if (!result[0]) return res.status(404).json({ error: 'Contrato não encontrado' })
       return res.status(200).json({ contract: result[0] })
     } catch (error) {
+      if (error.code === '42703') return res.status(503).json({ error: MIGRAR_FIM })
       return res.status(500).json({ error: error.message })
     }
   }

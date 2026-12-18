@@ -428,8 +428,9 @@ async function calcularFaturaAgenda(sql, { company_id, contract_id, time_entry_i
 //       nele continuam aparecendo (a consulta de OS não olha is_active).
 //   contrato (avulso) — só os meses do calendário (contract_schedule), ≤ mês corrente,
 //       sem fatura; base = valor do mês (lib/contract-avulso.js).
-//   contrato — contrato fixo ativo (mensal/contract) sem fatura na competência, do
-//       início dele (criação ou 1ª fatura) até o mês corrente.
+//   contrato — contrato fixo ativo (mensal/contract) sem fatura na competência, em
+//       todo mês M com início (criação ou 1ª fatura) ≤ M ≤ fim (sem fim = sem limite,
+//       inclusive meses futuros). Virtual: nada é gravado; contract_months não participa.
 //   requires_nf — `contracts.require_nf`, a mesma fonte que a fatura congela no POST.
 async function pendenciasDoPeriodo(sql, { company_id, year, month, client_id }) {
   const mes = Number(month) || null
@@ -523,7 +524,8 @@ async function pendenciasDoPeriodo(sql, { company_id, year, month, client_id }) 
   for (const ct of contratosFixos) {
     const ini = ct.inicio ? chaveData(ct.inicio).split('-').map(Number) : null
     const faturadas = new Set((ct.faturadas || []).map(Number))
-    const comps = competenciasDoContrato({ inicio: ini && { y: ini[0], m: ini[1] }, fim: fimDoContrato(ct), hoje: { y: hy, m: hm }, year: ano, month: mes })
+    // Sem teto no mês corrente: o mensal propaga até o fim (ou para sempre, sem fim).
+    const comps = competenciasDoContrato({ inicio: ini && { y: ini[0], m: ini[1] }, fim: fimDoContrato(ct), year: ano, month: mes })
       .filter((c) => !faturadas.has(c.year * 100 + c.month))
     if (!comps.length) continue
     const calc = calcContrato(ct)
