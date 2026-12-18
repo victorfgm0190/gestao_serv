@@ -2545,3 +2545,9 @@ mesmo mês. `contratoEncerrado` = fim + `is_active=false`; `contratoSelecionavel
 vigência futura. O contrato #19 tem `has_tax=true` com `tax_percentage` NULL (veio da regra #25,
 igual): o card mostrava "Imposto: %". Agora o Salvar recusa imposto marcado sem %, e o card mostra
 "% não informado". Com o imposto desmarcado, `tax_percentage` vazio grava 0.
+
+**Avulso, mesmo ajuste (2026-12-18, em seguida):** MINAS REFORMA - 3 MESES (#20, avulso R$ 6.000,
+calendário Nov/26, Dez/26, Jan/27, vigência até Jan/2027, só Nov/26 faturado) não aparecia em
+Jan/2027. Causa: `competenciasDoAvulso` ainda filtrava `≤ mês corrente`. O `hoje` virou opcional e o
+A faturar não passa mais. `baseDoAvulso` (POST/PUT) nunca teve trava de mês futuro; os 422/409 ficam.
+Teste: `lib/contract-avulso.test.js`.

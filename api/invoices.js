@@ -5,7 +5,6 @@ import { contratoComRegra, contratoDosApontamentos } from '../lib/financial-rule
 import { apurarCompetencia } from './fiscal-obligations.js'
 import { faturaPelaAgenda, TIPOS_CONTRATO_AGENDA } from '../lib/contract-rule.js'
 import { ORIGENS, ORDEM_ORIGENS, origemDaCobranca, competenciasDoContrato } from '../lib/billing-pending.js'
-import { dataISO } from '../lib/nfse-xml-builder.js'
 import { ehAvulso, valorDoMes, valorProprio, competenciasDoAvulso } from '../lib/contract-avulso.js'
 import { fimDoContrato } from '../lib/contract-end.js'
 import { tipoDaRegra, valoresDaRegra, chaveData, deslocamentoBruto, ROTULO_COBRANCA, nfAutomatica, nfOverride } from '../lib/billing-type.js'
@@ -426,8 +425,9 @@ async function calcularFaturaAgenda(sql, { company_id, contract_id, time_entry_i
 //       são demonstrativo, cobradas pela fatura do contrato.
 //   encerrado — contrato com fim (lib/contract-end.js) entra até o fim; OS já lançadas
 //       nele continuam aparecendo (a consulta de OS não olha is_active).
-//   contrato (avulso) — só os meses do calendário (contract_schedule), ≤ mês corrente,
-//       sem fatura; base = valor do mês (lib/contract-avulso.js).
+//   contrato (avulso) — todo mês do calendário (contract_schedule) sem fatura, até o fim
+//       do contrato, inclusive meses futuros (sem teto no mês corrente, igual ao mensal);
+//       base = valor do mês (lib/contract-avulso.js).
 //   contrato — contrato fixo ativo (mensal/contract) sem fatura na competência, em
 //       todo mês M com início (criação ou 1ª fatura) ≤ M ≤ fim (sem fim = sem limite,
 //       inclusive meses futuros). Virtual: nada é gravado; contract_months não participa.
@@ -436,7 +436,6 @@ async function pendenciasDoPeriodo(sql, { company_id, year, month, client_id }) 
   const mes = Number(month) || null
   const ano = Number(year) || new Date().getFullYear()
   const cli = client_id ? Number(client_id) : null
-  const [hy, hm] = dataISO(new Date()).split('-').map(Number)
 
   const [entradas, contratosFixos] = await Promise.all([
     sql`
@@ -545,7 +544,8 @@ async function pendenciasDoPeriodo(sql, { company_id, year, month, client_id }) 
 
   for (const ct of avulsos) {
     const comps = competenciasDoAvulso({
-      schedule: ct.schedule, hoje: { y: hy, m: hm }, year: ano, month: mes,
+      // Sem teto no mês corrente: o calendário manda (até o fim do contrato).
+      schedule: ct.schedule, year: ano, month: mes,
       faturadas: new Set((ct.faturadas || []).map(Number)),
       fim: fimDoContrato(ct),
     })
