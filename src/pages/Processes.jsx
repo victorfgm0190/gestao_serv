@@ -3,6 +3,7 @@ import { useOutletContext, useParams, useNavigate, Link } from 'react-router-dom
 import { progressoDoProjeto, colunasDoCliente, chaveCheck, estadoDe } from '../../lib/proc-progress.js'
 import { formatarCnpj } from '../../lib/cnpj.js'
 import SubclienteForm from '../components/SubclienteForm'
+import ClienteStatusHeader from '../components/ClienteStatusHeader'
 
 // GESTÃO DE PROCESSOS — /processos (lista) e /processos/:id (detalhe + matriz).
 // Projetos atravessam as duas empresas: a tela NÃO filtra pela empresa ativa do switcher.
@@ -223,7 +224,7 @@ function ProjectModal({ inicial, clienteIdsIniciais, companies, onClose, onSaved
   async function salvar() {
     if (!form.nome.trim()) return setErro('Informe o nome do projeto.')
     if (editando && clienteIdsIniciais?.some((id) => !clientIds.includes(id))) {
-      if (!confirm('Clientes desmarcados perderão os checks deste projeto. Continuar?')) return
+      if (!confirm('Clientes desmarcados perderão os checks, o status e o comentário deste projeto. Continuar?')) return
     }
     setSaving(true)
     setErro('')
@@ -408,7 +409,7 @@ function ClientsModal({ projectId, clientsDoProjeto, checks, companies, onClose,
               {it.tipo === 'remover-unidades' && (
                 <p>Os checks de <b>{it.nomes.join(', ')}</b> neste projeto serão apagados.</p>
               )}
-              {it.tipo === 'remover-cliente' && <p>Sai do projeto e perde os checks (inclusive dos subclientes).</p>}
+              {it.tipo === 'remover-cliente' && <p>Sai do projeto e perde os checks (inclusive dos subclientes), o status e o comentário.</p>}
             </div>
           ))}
           <Erro msg={erro} />
@@ -800,6 +801,30 @@ function ProjectDetail({ id }) {
     }
   }
 
+  // Status geral e comentário do cliente no projeto: manuais, não tocam os checks.
+  // Só os campos passados mudam (e só eles são revertidos em caso de erro).
+  function aplicarCliente(clientId, campos) {
+    setData((d) => ({ ...d, clients: d.clients.map((c) => (c.id === clientId ? { ...c, ...campos } : c)) }))
+  }
+
+  async function salvarStatusCliente(client, novo) {
+    const { status_ok = null, status_em = null } = client
+    aplicarCliente(client.id, { status_ok: novo, status_em: new Date().toISOString() })
+    try {
+      const r = await chamar('set-client-status', { project_id: project.id, client_id: client.id, status_ok: novo })
+      aplicarCliente(client.id, { status_ok: r.client.status_ok, status_em: r.client.status_em })
+    } catch (e) {
+      aplicarCliente(client.id, { status_ok, status_em })
+      setAviso(`Não foi possível salvar o status de ${client.name}: ${e.message}`)
+    }
+  }
+
+  // Erro sobe para o popover, que continua aberto com o texto digitado.
+  async function salvarComentarioCliente(client, texto) {
+    const r = await chamar('set-client-status', { project_id: project.id, client_id: client.id, comentario: texto })
+    aplicarCliente(client.id, { comentario: r.client.comentario })
+  }
+
   async function salvarObs(texto) {
     const { stage, client, unit } = obsModal
     const r = await chamar('toggle-check', { stage_id: stage.id, client_id: client.id, unit_id: unit?.id ?? null, observacao: texto })
@@ -959,8 +984,13 @@ function ProjectDetail({ id }) {
                     key={c.id}
                     rowSpan={units.length ? 1 : temSubclientes ? 2 : 1}
                     colSpan={units.length ? units.length + 1 : 1}
-                    className={`bg-surface-2 border-b border-border px-2 py-2 text-center font-medium text-text-2 align-bottom ${units.length ? 'border-l border-r' : 'min-w-[110px] max-w-[160px]'}`}
+                    className={`bg-surface-2 border-b border-border px-2 py-2 text-center font-medium text-text-2 align-top ${units.length ? 'border-l border-r' : 'min-w-[140px] max-w-[160px]'}`}
                   >
+                    <ClienteStatusHeader
+                      client={c}
+                      onStatus={(v) => salvarStatusCliente(c, v)}
+                      onComentario={(t) => salvarComentarioCliente(c, t)}
+                    />
                     <div className="truncate text-xs" title={c.name}>{c.name}</div>
                     <div className="mt-1"><CompanyTags ids={c.company_ids} companies={companies} /></div>
                   </th>

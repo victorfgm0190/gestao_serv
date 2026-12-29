@@ -12,7 +12,7 @@ import { progressoDoProjeto } from '../lib/proc-progress.js'
 // Escrita (POST/PUT/PATCH/DELETE, parâmetros no body):
 //   create-project · update-project · delete-project · set-clients · set-units
 //   create-stage · update-stage · delete-stage · reorder-stages
-//   toggle-check · check-all-stage
+//   toggle-check · check-all-stage · set-client-status
 //   create-unit · update-unit
 //
 // Projeto não tem company_id: atravessa as empresas. A empresa do cliente vem de
@@ -29,6 +29,11 @@ import { progressoDoProjeto } from '../lib/proc-progress.js'
 //   • N → 0: a etapa concluída em TODOS os subclientes volta marcada no cliente
 //     (data = a mais recente); os checks dos subclientes são apagados.
 //   • Subcliente desvinculado: os checks dele no projeto são apagados.
+//
+// STATUS DO CLIENTE NO PROJETO (proc_project_clients.status_ok/comentario/status_em):
+// manual, não deriva dos checks nem mexe neles. Por isso os vínculos nunca são
+// apagados e recriados: queriesClientes só insere os novos e remove os desvinculados.
+//
 // Unicidade do check: índice único (stage_id, client_id, COALESCE(unit_id, 0)).
 
 const STATUS = ['ativo', 'pausado', 'concluido']
@@ -154,12 +159,16 @@ async function getProject(sql, id) {
     sql`
       SELECT c.id, c.name,
              COALESCE(ARRAY_AGG(cc.company_id ORDER BY cc.company_id)
-                      FILTER (WHERE cc.company_id IS NOT NULL), '{}') AS company_ids
+                      FILTER (WHERE cc.company_id IS NOT NULL), '{}') AS company_ids,
+             -- via to_jsonb: antes da migração as colunas não existem e saem NULL, sem erro
+             (to_jsonb(pc) ->> 'status_ok')::boolean AS status_ok,
+             to_jsonb(pc) ->> 'comentario' AS comentario,
+             (to_jsonb(pc) ->> 'status_em')::timestamptz AS status_em
       FROM proc_project_clients pc
       JOIN clients c ON c.id = pc.client_id
       LEFT JOIN client_companies cc ON cc.client_id = c.id
       WHERE pc.project_id = ${id}
-      GROUP BY c.id, c.name
+      GROUP BY c.id, c.name, pc.id
       ORDER BY c.name`,
     sql`
       SELECT u.id, u.client_id, u.nome, u.cnpj, u.ativo
@@ -345,6 +354,30 @@ async function setUnits(sql, b) {
   if (!vinc.length) fail(400, 'Cliente não está vinculado a este projeto')
   await aplicarVinculos(sql, id, null, lerUnidades([{ client_id: clientId, unit_ids: b.unit_ids, copiar: b.copiar }], null))
   return { body: await getProject(sql, id) }
+}
+
+// Status manual e comentário do cliente no projeto. Parcial: chave ausente preserva.
+// status_ok: true | false | null (não avaliado). status_em só anda quando o status muda.
+async function setClientStatus(sql, b) {
+  const id = reqId(b.project_id, 'project_id')
+  const clientId = reqId(b.client_id, 'client_id')
+  const temStatus = b.status_ok !== undefined
+  const temComentario = b.comentario !== undefined
+  if (!temStatus && !temComentario) fail(400, 'Informe status_ok e/ou comentario')
+  if (temStatus && b.status_ok !== null && typeof b.status_ok !== 'boolean') fail(400, 'status_ok deve ser true, false ou null')
+  const status = temStatus ? b.status_ok : null
+  const comentario = temComentario ? textoOuNull(b.comentario) : null
+  await projetoExiste(sql, id)
+  const r = await sql`
+    UPDATE proc_project_clients SET
+      status_em = CASE WHEN ${temStatus}::boolean AND status_ok IS DISTINCT FROM ${status}::boolean
+                       THEN now() ELSE status_em END,
+      status_ok = CASE WHEN ${temStatus}::boolean THEN ${status}::boolean ELSE status_ok END,
+      comentario = CASE WHEN ${temComentario}::boolean THEN ${comentario}::text ELSE comentario END
+    WHERE project_id = ${id} AND client_id = ${clientId}
+    RETURNING client_id, status_ok, comentario, status_em`
+  if (!r.length) fail(400, 'Cliente não está vinculado a este projeto')
+  return { body: { client: r[0] } }
 }
 
 // ── Etapas ──────────────────────────────────────────────────────────────────────────
@@ -556,6 +589,7 @@ const ESCRITA = {
   'delete-project': deleteProject,
   'set-clients': setClients,
   'set-units': setUnits,
+  'set-client-status': setClientStatus,
   'create-stage': createStage,
   'update-stage': updateStage,
   'delete-stage': deleteStage,
@@ -591,6 +625,9 @@ export default async function handler(req, res) {
   } catch (error) {
     if (error instanceof HttpError) return res.status(error.status).json({ error: error.message })
     // Tabelas/colunas ainda não criadas: orienta em vez de devolver o erro cru do Postgres.
+    if (/column "(status_ok|comentario|status_em)"/.test(error.message)) {
+      return res.status(503).json({ error: 'Status do cliente não migrado. Rode POST /api/admin?action=migrate-processos-status-cliente.' })
+    }
     if (/relation "(client_units|proc_project_units)"|column (ck\.|u\.|pu\.)?"?unit_id"?|ON CONFLICT specification/.test(error.message)) {
       return res.status(503).json({ error: 'Subclientes não migrados. Rode POST /api/admin?action=migrate-processos-sub.' })
     }

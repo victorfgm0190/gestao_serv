@@ -15,6 +15,7 @@ import { recalcularDia } from './time-entries.js'
 // POST ?action=migrate-contract-avulso (idempotente — calendário de meses do contrato avulso)
 // POST ?action=migrate-contract-end   (idempotente — encerramento de contrato: último mês cobrável)
 // POST ?action=migrate-processos      (idempotente — módulo Gestão de Processos, tabelas proc_*)
+// POST ?action=migrate-processos-status-cliente (idempotente — status manual e comentário do cliente no projeto)
 //
 // ── Por que estornar e não marcar status='estornado' ────────────────────────────────
 // Nenhuma destas tabelas tem 'estornado' no vocabulário de status:
@@ -514,6 +515,19 @@ export async function migrateClientUnitsNome(sql, req, res) {
   return res.status(200).json({ success: true, indice: idx[0]?.indexdef, client_units: n[0].n })
 }
 
+// Status geral MANUAL (OK / Não OK / não avaliado) e comentário do cliente dentro do
+// projeto (cabeçalho da matriz). Não tem relação com os checks. Só adiciona colunas.
+export async function migrateProcessosStatusCliente(sql, req, res) {
+  await sql`ALTER TABLE proc_project_clients
+    ADD COLUMN IF NOT EXISTS status_ok BOOLEAN,
+    ADD COLUMN IF NOT EXISTS comentario TEXT,
+    ADD COLUMN IF NOT EXISTS status_em TIMESTAMPTZ`
+  const cols = await sql`
+    SELECT column_name, data_type, is_nullable FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'proc_project_clients' ORDER BY ordinal_position`
+  return res.status(200).json({ success: true, colunas: cols })
+}
+
 export default async function handler(req, res) {
   if (!requireAdmin(req, res)) return
   const sql = neon(process.env.DATABASE_URL)
@@ -529,7 +543,8 @@ export default async function handler(req, res) {
     if (req.query.action === 'migrate-processos') return migrateProcessos(sql, req, res)
     if (req.query.action === 'migrate-processos-sub') return migrateProcessosSub(sql, req, res)
     if (req.query.action === 'migrate-client-units-nome') return migrateClientUnitsNome(sql, req, res)
-    return res.status(400).json({ error: 'action inválida. Use ?action=estornar-periodo, ?action=migrate-billing-type, ?action=migrate-nf-override, ?action=migrate-ibscbs, ?action=migrate-contract-avulso, ?action=migrate-contract-end, ?action=migrate-processos, ?action=migrate-processos-sub ou ?action=migrate-client-units-nome' })
+    if (req.query.action === 'migrate-processos-status-cliente') return migrateProcessosStatusCliente(sql, req, res)
+    return res.status(400).json({ error: 'action inválida. Use ?action=estornar-periodo, ?action=migrate-billing-type, ?action=migrate-nf-override, ?action=migrate-ibscbs, ?action=migrate-contract-avulso, ?action=migrate-contract-end, ?action=migrate-processos, ?action=migrate-processos-sub, ?action=migrate-client-units-nome ou ?action=migrate-processos-status-cliente' })
   } catch (error) {
     console.error('admin:', error)
     return res.status(500).json({ error: error.message })

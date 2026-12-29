@@ -2521,6 +2521,17 @@ list-projects, desvincular, N→0, inativo). Nada ficou no banco. CNPJ: DV movid
 - Regra N→0 mantida (decisão do Victor).
 
 
+### Status geral e comentário do cliente no projeto (2026-12-29)
+
+- Três colunas em `proc_project_clients` (`status_ok`, `comentario`, `status_em`). `status_em` só
+  anda quando o status muda (inclusive ao voltar para não avaliado), nunca pelo comentário.
+- `set-clients`/`update-project` já eram incrementais (DELETE dos desvinculados + INSERT com
+  `ON CONFLICT DO NOTHING`); nada mudou ali. Desvincular o cliente apaga status e comentário.
+- `get-project` lê as colunas por `to_jsonb(pc) ->> '…'`: antes da migração saem NULL, sem erro;
+  `set-client-status` responde 503 com a orientação.
+- Popover próprio em portal (o `ObsModal` das células é modal de tela cheia preso à etapa).
+- Teste: ações contra a produção em `BEGIN … ROLLBACK`; tela no Edge headless com API simulada.
+
 ## Contrato mensal propaga para meses futuros + vigência no Salvar (2026-12-18)
 
 **Sintoma:** ROMANELLI REFORMA (#19, mensal R$ 4.500) e SteelDek (#1) apareciam em Dez/2026

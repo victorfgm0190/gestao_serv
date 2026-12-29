@@ -93,6 +93,7 @@ WHERE table_schema = 'public' ORDER BY table_name, ordinal_position;
 
 - **`proc_projects` / `proc_project_clients` / `proc_stages` / `proc_stage_checks`** — módulo Gestão de Processos (`POST /api/admin?action=migrate-processos`). Sem `company_id`: o projeto atravessa as empresas (empresa do cliente via `client_companies`). `projects` legada **não** é reaproveitada (vazia, mas alvo de FK de `email_rules`/`demands`/`time_entries`). Desvincular cliente apaga os checks dele; `concluido_em` = now() ao marcar (preserva se já marcado), null ao desmarcar.
   **Subclientes** (`POST /api/admin?action=migrate-processos-sub`): `client_units` (`client_id, nome, cnpj` só dígitos/DV validado em `lib/cnpj.js`, `ativo`; cadastro GLOBAL do cliente, sem exclusão — inativar) e `proc_project_units` (`project_id, unit_id`). `proc_stage_checks.unit_id` NULL = check no cliente; único em `(stage_id, client_id, COALESCE(unit_id,0))` (alvo do `ON CONFLICT`). Cliente com subclientes no projeto → check só por subcliente; o do cliente é calculado. 0→N subclientes: copia (opcional) e apaga as linhas do cliente; N→0: etapa concluída em todos os subclientes volta marcada no cliente. Percentuais: `lib/proc-progress.js` (cada subcliente = 1 unidade; cliente sem subclientes = 1), usado pela API e pela tela. Nome do subcliente obrigatório e único por cliente (maiúsculas/acentos/espaços nas pontas não contam, inativos incluídos): função IMMUTABLE `client_unit_nome_chave()` + índice `client_units_client_nome_key` (`POST /api/admin?action=migrate-client-units-nome`; sem a extensão unaccent) → 409. Coluna-resumo e rodapé da matriz: `estadoDe()` pendente/parcial/concluído. Não existia cadastro reaproveitável: `clients.cpf_cnpj` é único e `contracts.cnpj` é texto por contrato.
+  **Status do cliente no projeto** (`POST /api/admin?action=migrate-processos-status-cliente`): `proc_project_clients.status_ok` (NULL não avaliado | true OK | false Não OK), `comentario`, `status_em`. **Manual**: não deriva dos checks nem dos percentuais. Por isso os vínculos nunca são apagados e recriados (`queriesClientes` só insere novos e remove desvinculados). Tela: `ClienteStatusHeader.jsx`.
 
 Sem CHECK nos vocabulários: valor fora da lista não é rejeitado, só some dos filtros.
 
@@ -126,7 +127,7 @@ notes = COALESCE(NULLIF(notes,'') || ' | ', '') || 'Estornado em ' ||
 | `export-os`, `export-payables-fabricio` | Excel (export espelha TODO o recorte da tela, inclusive ocultar R$ 0,00) |
 | `admin` | `?action=estornar-periodo` (`dry_run` padrão), `migrate-billing-type` |
 | `settings` | Parâmetros fiscais da empresa |
-| `processes` | Gestão de Processos (`?action=` list/get/create/update/delete-project, set-clients (+ `units` opcional, uma transação), set-units, create/update/delete/reorder-stages, toggle-check/check-all-stage (com `unit_id`), list-units/create-unit/update-unit) |
+| `processes` | Gestão de Processos (`?action=` list/get/create/update/delete-project, set-clients (+ `units` opcional, uma transação), set-units, create/update/delete/reorder-stages, toggle-check/check-all-stage (com `unit_id`), set-client-status (parcial), list-units/create-unit/update-unit) |
 | `nfse-*` | Emissão/substituição/lista/validação da NFS-e |
 
 **Legado/morto:** `finance.js` (não usar), `contract-months.js` (calculador antigo), endpoints `setup-*`/`migrate-*` one-off.
