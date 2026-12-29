@@ -737,15 +737,19 @@ function ProjectDetail({ id }) {
 
   // "Mostrar só pendências": etapa < 100%; coluna (subcliente ou cliente sem
   // subclientes) < 100%. Cliente com subclientes aparece se sobrar algum subcliente.
+  // Cliente "Não OK" (status manual) também é pendência: aparece inteiro, com todos os
+  // subclientes, mesmo a 100%. "OK" não esconde nada.
   const etapasVisiveis = soPendencias ? stages.filter((s) => pctEtapa(s) < 100) : stages
   const grupos = clients
     .map((c) => {
       const units = c.units || []
+      if (c.status_ok === false) return { client: c, units }
       if (!units.length) return soPendencias && prog.cliente(c.id).pct >= 100 ? null : { client: c, units: [] }
       const vis = soPendencias ? units.filter((u) => prog.coluna(c.id, u.id).pct < 100) : units
       return vis.length ? { client: c, units: vis } : null
     })
     .filter(Boolean)
+  const naoOk = clients.filter((c) => c.status_ok === false)
   const temSubclientes = grupos.some((g) => g.units.length)
 
   // Troca checks localmente (otimista). Devolve uma função que reverte SÓ as células
@@ -1116,7 +1120,12 @@ function ProjectDetail({ id }) {
           {clients.length === 0 && (
             <p className="text-sm text-faint p-4">Nenhum cliente vinculado. Use “Gerenciar clientes”.</p>
           )}
-          {soPendencias && etapasVisiveis.length === 0 && (
+          {soPendencias && etapasVisiveis.length === 0 && naoOk.length > 0 && (
+            <p className="text-sm text-amber-700 dark:text-amber-400 p-4">
+              Todas as etapas estão concluídas, mas há cliente marcado como Não OK: {naoOk.map((c) => c.name).join(', ')}.
+            </p>
+          )}
+          {soPendencias && etapasVisiveis.length === 0 && naoOk.length === 0 && (
             <p className="text-sm text-emerald-700 dark:text-emerald-400 p-4">Nenhuma pendência — todas as etapas estão concluídas. 🎉</p>
           )}
         </div>
